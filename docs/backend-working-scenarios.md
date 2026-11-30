@@ -1,6 +1,7 @@
 # ERP Portal — Backend-Aligned Working Scenarios
 
 > Planning branch: `plan/backend-working-scenarios`
+> Sprint roadmap (one branch per sprint): [`sprint-plan.md`](./sprint-plan.md)
 > Backend source of truth: [elsayedmohy/Erp.Api](https://github.com/elsayedmohy/Erp.Api) (`main`)
 > Local OpenAPI (when the API runs): `http://localhost:5013/swagger`
 
@@ -426,67 +427,28 @@ These are prerequisites that unblock most scenarios.
 
 ---
 
-## 7. Delivery phases
+## 7. Sprints (execution plan)
 
-### Phase 0 — Contract foundation (blocker for everything)
+The delivery order is defined in [`sprint-plan.md`](./sprint-plan.md), where every
+sprint has its own branch (`sprint/NN-short-name`), backlog, dependencies and exit
+demo. That document is the single source of truth for sequencing; this document is the
+scenario and contract reference those sprints point to.
 
-- Fix login/refresh field names and token persistence.
-- `ApiService`: headers + blob download.
-- ProblemDetails normalizer + error codes.
-- Profile bootstrap, real user in shell, remove mock user/notifications.
-- Permission service (role-based fallback) + route guard.
-- Shared enum/label/formatters (governorates, statuses, EGP, dates).
+Sprint summary (details in the sprint plan):
 
-**Done when:** login → reload → still signed in; a 401 refresh works; a 403 is shown
-as a friendly 403 page; a binary download works.
-
-### Phase 1 — Master data
-
-- Showrooms (replace customers).
-- Products (+ materials, filters, price history, cost gating).
-- Categories, warehouses, suppliers.
-- Users (showroom + warehouse assignment), roles + permission matrix.
-- HR departments + employees.
-
-**Done when:** every master list uses the API with paging/search/sort; no `@mock` imports
-in these modules; create/edit/delete round-trips against the backend.
-
-### Phase 2 — Inventory & purchasing
-
-- Warehouse stock, adjustments, movements.
-- Transfers (create/receive/cancel/list/detail).
-- Low stock, reconciliation.
-- Purchase orders (create/edit/status).
-
-**Done when:** stock can only change through the approved actions; low-stock and
-reconciliation views render; a purchase order receipt updates stock.
-
-### Phase 3 — Sales, shipping & checkout
-
-- Orders: create/edit/submit/approve/reject/status/cancel/history with `If-Match`.
-- Carriers, rates, quotes.
-- Awaiting shipments + booking.
-- Checkout: start, redirect, poll, expiry, approval stop, failure states.
-
-**Done when:** two tabs editing the same order produce a clean 409 `order_changed`; an
-order can go Draft → Confirmed → Preparing → Shipped → Delivered; a checkout can be
-paid in the Paymob sandbox and the invoice appears after the webhook.
-
-### Phase 4 — Finance
-
-- Invoices: draft/issue/from-order/payments/credit notes/PDF/online.
-- Exports with polling.
-- Payments attention: webhook events, failed refunds, retry/resolve.
-
-**Done when:** an invoice issued from an order matches the checkout total; a payment
-never exceeds the balance; a refund failure can be retried or resolved with a note.
-
-### Phase 5 — Dashboard & cleanup
-
-- Dashboard against `/dashboard`.
-- Remove projects, tasks, automation, audit, generic webhooks, reports.
-- Remove `src/app/mock` and all `@mock` imports.
-- Update README with the real navigation and roles.
+| Sprint | Branch | Scope |
+| --- | --- | --- |
+| 0 | `sprint/00-contract-foundation` | Auth, API layer, errors, permissions, formatters |
+| 1 | `sprint/01-identity-showrooms` | Users, roles, warehouses, showrooms |
+| 2 | `sprint/02-catalog-hr` | Products, categories, materials, departments, employees |
+| 3 | `sprint/03-inventory` | Warehouses, stock, transfers, low stock, reconciliation |
+| 4 | `sprint/04-purchasing-shipping` | Suppliers, purchase orders, carriers, quotes |
+| 5 | `sprint/05-sales-orders` | Order lifecycle, concurrency, shipment booking |
+| 6 | `sprint/06-checkout` | Confirm-and-pay flow |
+| 7 | `sprint/07-invoicing` | Invoices, payments, credit notes, PDF, online |
+| 8 | `sprint/08-payments-exports` | Review queue, refunds, webhook events, exports |
+| 9 | `sprint/09-dashboard-cleanup` | Dashboard, remove obsolete modules, delete mocks |
+| 10 | `sprint/10-hardening-release` | Smoke matrix, a11y, performance, docs |
 
 ---
 
