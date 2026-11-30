@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { finalize, map, Observable, shareReplay } from 'rxjs';
 import { APP_CONFIG } from '../config/app-config';
 import { TokenService } from './token.service';
-import { AuthResponse, TokensResponse } from '@core/auth/auth.models';
+import { AuthResponse } from '@core/auth/auth.models';
 
 @Injectable({ providedIn: 'root' })
 export class TokenRefreshService {
@@ -19,11 +19,11 @@ export class TokenRefreshService {
       })
       .pipe(
         map((res) => {
-          this.tokens.setTokens(res.token, res.refreshToken);
-          return res.token;
+          this.tokens.setTokens(res.accessToken, res.refreshToken, res.expiresAt);
+          return res.accessToken;
         }),
         finalize(() => (this.inFlight$ = null)),
-        shareReplay(1),
+        shareReplay({ bufferSize: 1, refCount: false }),
       );
 
     return this.inFlight$;

@@ -11,10 +11,11 @@ import { RolesService } from '../data/roles.service';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RoleResponse } from '../data/models';
 import { Column } from '../../models';
+import { HasPermissionDirective } from '@shared/directives/has-permission.directive';
 
 @Component({
   selector: 'app-roles-list',
-  imports: [...UI, PageHeader, TuiPin],
+  imports: [...UI, PageHeader, TuiPin, HasPermissionDirective],
   template: `
     <div class="page">
       <app-page-header
@@ -22,7 +23,15 @@ import { Column } from '../../models';
         subtitle="Roles group permissions that are assigned to users"
         [breadcrumbs]="[{ label: 'Administration' }, { label: 'Roles' }]"
       >
-        <button tuiButton size="m" iconStart="@tui.plus" routerLink="new">New role</button>
+        <button
+          *hasPermission="'roles.write'"
+          tuiButton
+          size="m"
+          iconStart="@tui.plus"
+          routerLink="new"
+        >
+          New role
+        </button>
       </app-page-header>
 
       <div class="grid-3">
@@ -35,6 +44,7 @@ import { Column } from '../../models';
               </h3>
               <div tuiAccessories>
                 <a
+                  *hasPermission="'roles.write'"
                   tuiIconButton
                   appearance="flat-grayscale"
                   size="xs"
@@ -43,6 +53,7 @@ import { Column } from '../../models';
                   >Edit</a
                 >
                 <button
+                  *hasPermission="'roles.write'"
                   tuiIconButton
                   appearance="flat-destructive"
                   size="xs"

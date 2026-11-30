@@ -8,8 +8,6 @@
     Toggle menu
   </button>
 
-
-
   <hr />
 
   <button
@@ -21,7 +19,6 @@
     Toggle theme
   </button>
 
-  <!-- Notifications dropdown -->
   <button
     tuiIconButton
     iconStart="@tui.bell"
@@ -31,37 +28,16 @@
     [(tuiDropdownOpen)]="notificationsOpen"
   >
     Notifications
-    <tui-badge-notification>3</tui-badge-notification>
   </button>
   <ng-template #notificationsMenu>
     <div class="notifications">
       <header class="notifications__head">
         <strong>Notifications</strong>
-        <button tuiLink type="button">Mark all as read</button>
       </header>
-      <tui-data-list>
-        @for (n of notifications; track n.id) {
-          <a
-            tuiOption
-            routerLink="/notifications"
-            class="notification"
-            [class.notification_unread]="!n.read"
-          >
-            <span tuiTitle>
-              {{ n.title }}
-              <span tuiSubtitle>{{ n.body }}</span>
-            </span>
-            <span class="muted time">{{ n.createdAt }}</span>
-          </a>
-        }
-      </tui-data-list>
-      <a tuiButton appearance="flat" size="s" routerLink="/notifications" class="full-width"
-        >View all</a
-      >
+      <p class="notifications__empty">No notifications yet.</p>
     </div>
   </ng-template>
 
-  <!-- User menu -->
   <button
     type="button"
     class="avatar-btn"
@@ -69,14 +45,18 @@
     [tuiDropdown]="userMenu"
     [(tuiDropdownOpen)]="userMenuOpen"
   >
-    <div tuiAvatar="AU" size="s" appearance="accent"></div>
+    <div tuiAvatar size="s" appearance="accent">{{ initials() }}</div>
   </button>
   <ng-template #userMenu>
     <tui-data-list>
-      @if (profile(); as p) {
+      @if (user(); as p) {
         <div class="user-info">
-          <strong>{{ p.firstName + p.lastName }}</strong>
-          <span class="muted">{{ p.email}}</span>
+          <strong>{{ displayName() }}</strong>
+          <span class="muted">{{ p.email }}</span>
+        </div>
+      } @else {
+        <div class="user-info">
+          <strong>Loading profile…</strong>
         </div>
       }
 
@@ -97,7 +77,7 @@
   <aside [tuiNavigationAside]="expanded()" [attr.tuiTheme]="theme()">
     <a tuiAsideItem iconStart="@tui.layout-dashboard" routerLink="/dashboard">Dashboard</a>
 
-    @for (group of nav; track group.label) {
+    @for (group of nav(); track group.label) {
       <tui-aside-group [open]="true">
         <button tuiAsideItem tuiChevron type="button" [iconStart]="group.icon">
           {{ group.label }}

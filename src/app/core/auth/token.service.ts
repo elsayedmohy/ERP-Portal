@@ -1,17 +1,26 @@
-import { inject, Injectable, signal } from '@angular/core';
-import { APP_CONFIG } from '../config/app-config';
+import { Injectable, signal } from '@angular/core';
 import { User } from '../../modules/profile/data/model';
 
-
+const LEGACY_STORAGE_KEYS = [
+  'access_token',
+  'refresh_token',
+  'access_token_expires_at',
+  'user',
+] as const;
 
 @Injectable({ providedIn: 'root' })
 export class TokenService {
-  private readonly config = inject(APP_CONFIG);
-  private readonly token = signal<string | null>(this.readToken());
-  private readonly refreshToken = signal<string | null>(this.readRefresh());
-  private readonly user = signal<User | null>(this.readUser());
+  private readonly token = signal<string | null>(null);
+  private readonly refreshToken = signal<string | null>(null);
+  private readonly expiresAt = signal<string | null>(null);
+  private readonly user = signal<User | null>(null);
   readonly tokenSignal = this.token.asReadonly();
   readonly userSignal = this.user.asReadonly();
+  readonly expiresAtSignal = this.expiresAt.asReadonly();
+
+  constructor() {
+    purgeLegacyStorage();
+  }
 
   getToken(): string | null {
     return this.token();
@@ -21,6 +30,10 @@ export class TokenService {
     return this.refreshToken();
   }
 
+  getExpiresAt(): string | null {
+    return this.expiresAt();
+  }
+
   getUser(): User | null {
     return this.user();
   }
@@ -28,60 +41,58 @@ export class TokenService {
   isAuthenticated(): boolean {
     return this.token() !== null;
   }
+
+  isExpired(skewSeconds = 15): boolean {
+    const value = this.expiresAt();
+    if (!value) {
+      return false;
+    }
+
+    const timestamp = Date.parse(value);
+    if (Number.isNaN(timestamp)) {
+      return false;
+    }
+
+    return Date.now() + skewSeconds * 1000 >= timestamp;
+  }
+
   setUser(user: User | null): void {
     this.user.set(user);
-    if(user) {
-      localStorage.setItem(this.config.userStorageKey, user.toString());
+  }
+
+  save(accessToken: string, refreshToken?: string, expiresAt?: string): void {
+    this.token.set(accessToken);
+
+    if (refreshToken) {
+      this.refreshToken.set(refreshToken);
+    }
+
+    if (expiresAt) {
+      this.expiresAt.set(expiresAt);
     }
   }
 
-  save(token: string, refreshToken?: string): void {
-    localStorage.setItem(this.config.tokenStorageKey, token);
-    this.token.set(token);
-    if (refreshToken) {
-      localStorage.setItem(this.config.refreshTokenStorageKey, refreshToken);
-      this.refreshToken.set(refreshToken);
-    }
+  setTokens(accessToken: string, refreshToken: string, expiresAt?: string): void {
+    this.save(accessToken, refreshToken, expiresAt);
   }
 
   clear(): void {
-    localStorage.removeItem(this.config.tokenStorageKey);
-    localStorage.removeItem(this.config.refreshTokenStorageKey);
-    localStorage.removeItem(this.config.userStorageKey);
     this.token.set(null);
     this.refreshToken.set(null);
+    this.expiresAt.set(null);
     this.user.set(null);
   }
+}
 
-
-  setTokens(accessToken: string, refreshToken: string): void {
-    localStorage.setItem(this.config.tokenStorageKey, accessToken);
-    localStorage.setItem(this.config.refreshTokenStorageKey, refreshToken);
-    this.token.set(accessToken);
-    this.refreshToken.set(refreshToken);
+function purgeLegacyStorage(): void {
+  if (typeof localStorage === 'undefined') {
+    return;
   }
 
-  private readRefresh(): string | null {
-    return typeof localStorage === 'undefined'
-      ? null
-      : localStorage.getItem(this.config.refreshTokenStorageKey);
-  }
-
-  private readToken(): string | null {
-    return typeof localStorage === 'undefined'
-      ? null
-      : localStorage.getItem(this.config.tokenStorageKey);
-  }
-
-  private readUser(): User | null {
-    if (typeof localStorage === 'undefined') {
-      return null;
-    }
+  for (const key of LEGACY_STORAGE_KEYS) {
     try {
-      const raw = localStorage.getItem(this.config.userStorageKey);
-      return raw ? (JSON.parse(raw) as User) : null;
+      localStorage.removeItem(key);
     } catch {
-      return null;
     }
   }
 }

@@ -4,9 +4,9 @@ export interface LoginRequest {
 }
 
 export interface AuthResponse {
-  token: string;
-  refreshToken: string;
-  expiresAt: Date;
+  readonly accessToken: string;
+  readonly refreshToken: string;
+  readonly expiresAt: string;
 }
 
 export interface User {
@@ -32,6 +32,9 @@ export interface ProblemDetails {
   readonly detail?: string;
   readonly instance?: string;
   readonly errors?: Record<string, string[]>;
+  readonly code?: string;
+  readonly correlationId?: string;
+  readonly traceId?: string;
 }
 
 export interface ApiError {
@@ -42,6 +45,12 @@ export interface ApiError {
 
 export interface ApiErrorResponse {
   readonly message: string;
+  readonly title?: string;
+  readonly detail?: string;
+  readonly status?: number;
+  readonly code?: string;
+  readonly correlationId?: string;
+  readonly retryAfterSeconds?: number | null;
   readonly errors?: ApiError[];
 }
 

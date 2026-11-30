@@ -1,9 +1,9 @@
-import { Component, inject } from '@angular/core';
-import { MOCK_CURRENT_USER } from '@mock/mock-data';
+import { Component, computed, inject } from '@angular/core';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { UI } from '@shared/ui';
 import { AuthService } from '@core/auth/auth.service';
 import { TokenService } from '@core/auth/token.service';
+import { formatDateTime } from '@shared/utils/format';
 
 @Component({
   selector: 'app-profile',
@@ -45,7 +45,7 @@ import { TokenService } from '@core/auth/token.service';
               <dt>Token type</dt>
               <dd>Bearer</dd>
               <dt>Session expires</dt>
-              <dd>2026-10-15 10:00 UTC</dd>
+              <dd>{{ expiresAt() }}</dd>
             </dl>
           </section>
 
@@ -74,4 +74,5 @@ export class Profile {
   protected auth = inject(AuthService);
   protected token = inject(TokenService);
   protected readonly user = this.token.userSignal;
+  protected readonly expiresAt = computed(() => formatDateTime(this.token.expiresAtSignal()));
 }

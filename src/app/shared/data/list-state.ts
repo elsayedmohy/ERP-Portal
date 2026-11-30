@@ -2,6 +2,7 @@ import { Signal, computed, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, catchError, map, of, switchMap, tap, filter } from 'rxjs';
 import { PagedResult } from '../../modules/models';
+import { toApiErrorResponse } from '@core/utils/api-error.util';
 
 export interface ListState<T> {
   data: Signal<T | undefined>;
@@ -60,6 +61,5 @@ export function placeholderPage<T>(rows = 8): PagedResult<T> {
 }
 
 function toMessage(err: unknown): string {
-  const e = err as any;
-  return e?.message ?? e?.error?.detail ?? 'Unexpected error.';
+  return toApiErrorResponse(err).message;
 }

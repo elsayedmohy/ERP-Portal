@@ -5,6 +5,7 @@ export interface User {
   readonly email: string;
   readonly phoneNumber: string;
   readonly role: RoleSummery;
+  readonly permissions?: readonly string[];
 }
 export interface RoleSummery {
   readonly id: string;

@@ -24,8 +24,12 @@ export class UsersService {
     return this.api.put<UserResponse>(`users/${id}`, payload);
   }
 
-  delete(id: string): any {
-    return this.api.delete<any>(`users/${id}`);
+  delete(id: string): Observable<void> {
+    return this.api.delete<void>(`users/${id}`);
+  }
+
+  logoutAll(id: string): Observable<void> {
+    return this.api.post<void>(`users/${id}/logout-all`);
   }
 }
 

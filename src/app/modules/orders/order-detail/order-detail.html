@@ -37,7 +37,7 @@
         appearance="secondary"
         size="m"
         iconStart="@tui.pencil"
-        [disabled]="order.status !== 'Pending' "
+        [disabled]="order.status !== 'Draft'"
         [routerLink]="['/orders', order.id, 'edit']"
       >Edit</button
       >
@@ -47,7 +47,7 @@
         size="m"
         iconStart="@tui.x"
         type="button"
-        [disabled]="order.status !== 'Pending' "
+        [disabled]="order.status !== 'Draft'"
         (click)="cancelOrder(order.id)"
       >
         Cancel order

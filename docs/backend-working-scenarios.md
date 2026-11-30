@@ -110,7 +110,7 @@ Invoice status is `Issued | Draft | Cancelled`. Payment status is **computed**:
 | Module | Current source | Backend reality | Decision |
 | --- | --- | --- | --- |
 | `auth` | API call, wrong field | `/auth/login` returns `accessToken` | **Fix mapping** |
-| `profile` | `/profile/me` | Matches | Keep + fix persistence |
+| `profile` | `/profile/me` | Matches | Keep; session is memory-only |
 | `users` | `/users` | Matches; missing showroom + warehouses | Extend |
 | `roles` | `/roles` | Matches | Keep; add permission catalogue |
 | `categories` | `/categories` | Matches | Keep |
@@ -179,10 +179,10 @@ IDs can be used as branch/task names.
 
 | ID | Scenario | Actor | Flow |
 | --- | --- | --- | --- |
-| AUTH-01 | Sign in | anyone | `POST /auth/login` → store `accessToken`, `refreshToken`, `expiresAt`; then `GET /profile/me`; redirect to dashboard. Errors: 401 generic message, 423 account locked, 429 `rate_limited` + `Retry-After`. |
+| AUTH-01 | Sign in | anyone | `POST /auth/login` → keep `accessToken`, `refreshToken`, `expiresAt` in memory; then `GET /profile/me`; redirect to dashboard. Errors: 401 generic message, 423 account locked, 429 `rate_limited` + `Retry-After`. |
 | AUTH-02 | Silent refresh | signed in | On 401 (not login/refresh), `POST /auth/refresh` with the current refresh token, replace both tokens, replay the failed request once. On failure clear session and go to login. Tokens rotate on every refresh. |
-| AUTH-03 | Session bootstrap | signed in | On app start, if a token exists, load `/profile/me` before rendering the shell; persist the full user object as JSON (fix `toString`). |
-| AUTH-04 | Log out | signed in | `POST /auth/logout { refreshToken }`, clear storage, redirect. |
+| AUTH-03 | Session bootstrap | signed in | On reload the memory-only session is gone, so the app starts at login. After sign-in, load `/profile/me` before rendering the shell and keep the full user object in memory. |
+| AUTH-04 | Log out | signed in | `POST /auth/logout { refreshToken }`, clear the in-memory session, redirect. |
 | AUTH-05 | Revoke all sessions | signed in | `POST /auth/revoke-all-sessions`, then log out locally. |
 | AUTH-06 | Admin force logout | Admin | `POST /users/{id}/logout-all` from the user row action. |
 
@@ -378,8 +378,8 @@ The existing dashboard is mock-driven and has the wrong shape; rewrite against
 
 These are prerequisites that unblock most scenarios.
 
-1. **Fix auth contract** — `accessToken`, `expiresAt`, refresh rotation, correct user
-   persistence (JSON, not `toString`).
+1. **Fix auth contract** — `accessToken`, `expiresAt`, refresh rotation, memory-only
+   session (no `localStorage`/`sessionStorage` for tokens or the user).
 2. **Extend `ApiService`** — support custom headers (`If-Match`, `Accept`) and blob
    responses; keep `HttpParams` handling. Add a small `download()` helper.
 3. **Error handling** — normalize ProblemDetails: `detail`, `title`, `errors`, `code`,

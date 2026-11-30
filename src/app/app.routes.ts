@@ -2,6 +2,8 @@ import { Routes } from '@angular/router';
 import { AuthLayout } from './layout/auth-layout/auth-layout';
 import { Shell } from './layout/shell/shell';
 import { authGuard } from '@core/guards/auth.guard';
+import { permissionGuard } from '@core/guards/permission.guard';
+import { PERMISSION as P } from '@core/auth/permissions';
 
 export const routes: Routes = [
   {
@@ -28,17 +30,62 @@ export const routes: Routes = [
         path: 'profile',
         loadComponent: () => import('./modules/profile/profile').then((m) => m.Profile),
       },
+      {
+        path: 'forbidden',
+        loadComponent: () =>
+          import('./modules/errors/forbidden/forbidden').then((m) => m.Forbidden),
+      },
       // Level 1
-      { path: 'users', loadChildren: () => import('./modules/users/users.routes') },
-      { path: 'roles', loadChildren: () => import('./modules/roles/roles.routes') },
-      { path: 'customers', loadChildren: () => import('./modules/customers/customers.routes') },
-      { path: 'products', loadChildren: () => import('./modules/products/products.routes') },
-      { path: 'categories', loadChildren: () => import('./modules/categories/categories.routes') },
-      { path: 'suppliers', loadChildren: () => import('./modules/suppliers/suppliers.routes') },
-      { path: 'purchasing', loadChildren: () => import('./modules/purchasing/purchasing.routes') },
-      { path: 'orders', loadChildren: () => import('./modules/orders/orders.routes') },
-      { path: 'invoices', loadChildren: () => import('./modules/invoices/invoices.routes') },
-      { path: 'employees', loadChildren: () => import('./modules/employees/employees.routes') },
+      {
+        path: 'users',
+        canActivate: [permissionGuard(P.usersRead)],
+        loadChildren: () => import('./modules/users/users.routes'),
+      },
+      {
+        path: 'roles',
+        canActivate: [permissionGuard(P.rolesRead)],
+        loadChildren: () => import('./modules/roles/roles.routes'),
+      },
+      {
+        path: 'customers',
+        canActivate: [permissionGuard(P.showroomsRead)],
+        loadChildren: () => import('./modules/customers/customers.routes'),
+      },
+      {
+        path: 'products',
+        canActivate: [permissionGuard(P.productsRead)],
+        loadChildren: () => import('./modules/products/products.routes'),
+      },
+      {
+        path: 'categories',
+        canActivate: [permissionGuard(P.categoriesRead)],
+        loadChildren: () => import('./modules/categories/categories.routes'),
+      },
+      {
+        path: 'suppliers',
+        canActivate: [permissionGuard(P.suppliersRead)],
+        loadChildren: () => import('./modules/suppliers/suppliers.routes'),
+      },
+      {
+        path: 'purchasing',
+        canActivate: [permissionGuard(P.purchaseOrdersRead)],
+        loadChildren: () => import('./modules/purchasing/purchasing.routes'),
+      },
+      {
+        path: 'orders',
+        canActivate: [permissionGuard(P.ordersRead)],
+        loadChildren: () => import('./modules/orders/orders.routes'),
+      },
+      {
+        path: 'invoices',
+        canActivate: [permissionGuard(P.invoicesRead)],
+        loadChildren: () => import('./modules/invoices/invoices.routes'),
+      },
+      {
+        path: 'employees',
+        canActivate: [permissionGuard(P.employeesRead)],
+        loadChildren: () => import('./modules/employees/employees.routes'),
+      },
       // Level 2
       { path: 'projects', loadChildren: () => import('./modules/projects/projects.routes') },
       { path: 'tasks', loadChildren: () => import('./modules/tasks/tasks.routes') },
