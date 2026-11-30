@@ -17,30 +17,15 @@ describe('TokenService', () => {
     TestBed.resetTestingModule();
   });
 
-  it('persists the user as JSON instead of "[object Object]"', () => {
+  it('keeps the user in memory without writing to localStorage', () => {
     const service = TestBed.inject(TokenService);
     service.setUser(user);
 
-    expect(localStorage.getItem('user')).toBe(JSON.stringify(user));
+    expect(service.getUser()).toEqual(user);
+    expect(localStorage.getItem('user')).toBeNull();
   });
 
-  it('restores the user after a hard reload', () => {
-    TestBed.inject(TokenService).setUser(user);
-
-    TestBed.resetTestingModule();
-    const restored = TestBed.inject(TokenService);
-
-    expect(restored.getUser()).toEqual(user);
-  });
-
-  it('ignores a malformed stored user', () => {
-    localStorage.setItem('user', '[object Object]');
-
-    const restored = TestBed.inject(TokenService);
-    expect(restored.getUser()).toBeNull();
-  });
-
-  it('stores access, refresh and expiry together and clears them', () => {
+  it('keeps tokens and expiry in memory', () => {
     const service = TestBed.inject(TokenService);
     service.save('access', 'refresh', '2026-12-01T10:00:00Z');
 
@@ -48,10 +33,47 @@ describe('TokenService', () => {
     expect(service.getRefreshToken()).toBe('refresh');
     expect(service.getExpiresAt()).toBe('2026-12-01T10:00:00Z');
 
+    expect(localStorage.getItem('access_token')).toBeNull();
+    expect(localStorage.getItem('refresh_token')).toBeNull();
+    expect(localStorage.getItem('access_token_expires_at')).toBeNull();
+  });
+
+  it('does not restore a session in a new instance (reload signs out)', () => {
+    const service = TestBed.inject(TokenService);
+    service.save('access', 'refresh', '2026-12-01T10:00:00Z');
+    service.setUser(user);
+
+    TestBed.resetTestingModule();
+    const restored = TestBed.inject(TokenService);
+
+    expect(restored.isAuthenticated()).toBe(false);
+    expect(restored.getUser()).toBeNull();
+  });
+
+  it('removes tokens and the user on clear', () => {
+    const service = TestBed.inject(TokenService);
+    service.save('access', 'refresh', '2026-12-01T10:00:00Z');
+    service.setUser(user);
+
     service.clear();
+
     expect(service.getToken()).toBeNull();
     expect(service.getRefreshToken()).toBeNull();
     expect(service.getExpiresAt()).toBeNull();
     expect(service.getUser()).toBeNull();
+  });
+
+  it('purges legacy localStorage keys from older builds', () => {
+    localStorage.setItem('access_token', 'old');
+    localStorage.setItem('refresh_token', 'old');
+    localStorage.setItem('access_token_expires_at', 'old');
+    localStorage.setItem('user', '{"id":"old"}');
+
+    TestBed.inject(TokenService);
+
+    expect(localStorage.getItem('access_token')).toBeNull();
+    expect(localStorage.getItem('refresh_token')).toBeNull();
+    expect(localStorage.getItem('access_token_expires_at')).toBeNull();
+    expect(localStorage.getItem('user')).toBeNull();
   });
 });

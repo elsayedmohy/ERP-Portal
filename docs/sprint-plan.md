@@ -85,10 +85,10 @@ gate by permission and format dates/money consistently. Everything else is block
 
 - [x] **AUTH-01/02/03/04/05** Fix `AuthResponse` → `accessToken`; update `AuthService`
       and `TokenRefreshService`; rotate both tokens on refresh; replay once then log out.
-- [x] Fix `TokenService.setUser()` — persist the user as JSON (not `user.toString()`),
-      restore it on reload.
-- [x] Bootstrap `GET /profile/me` before rendering the shell; put the real user in
-      `TokenService`; remove `MOCK_CURRENT_USER` and `MOCK_NOTIFICATIONS` from the shell.
+- [x] Keep tokens, expiry and the user profile **in memory only** — no `localStorage`
+      or `sessionStorage` for session data; purge legacy keys left by older builds.
+- [x] Bootstrap `GET /profile/me` after login/before the shell renders; put the real user
+      in `TokenService`; remove `MOCK_CURRENT_USER` and `MOCK_NOTIFICATIONS` from the shell.
 - [x] **AUTH-06** `POST /users/{id}/logout-all` wiring (UI lands in Sprint 1).
 - [x] Extend `ApiService` / `RequestOptions` with custom headers (`If-Match`, `Accept`)
       and `responseType: 'blob'`; add `download(path)` helper.
@@ -103,14 +103,16 @@ gate by permission and format dates/money consistently. Everything else is block
       formatters. Delete dependence on `MOCK_*` enum arrays in backend-backed modules.
 
 **Status (implemented on this branch):** the foundation is in place and `ng build` +
-`ng test` (20 specs) pass. The blob `download()` helper and `If-Match` builder are ready;
-the invoice PDF/export endpoints that consume them arrive in Sprint 7/8. Obsolete
-modules (projects, tasks, reports, automation, notifications, audit, webhooks) keep
-their mock data until Sprint 9 removes them.
+`ng test` (20 specs) pass. Session data is memory-only: a hard reload intentionally signs
+the user out, while an in-app refresh (401) keeps the session alive. The blob `download()`
+helper and `If-Match` builder are ready; the invoice PDF/export endpoints that consume
+them arrive in Sprint 7/8. Obsolete modules (projects, tasks, reports, automation,
+notifications, audit, webhooks) keep their mock data until Sprint 9 removes them.
 
-**Exit demo:** log in → hard reload → still signed in with the correct name/role →
-expire the token → one silent refresh → logout. A guarded route shows 403. An invoice
-PDF and an export file download as blobs. Dates and money render as `yyyy-MM-dd` / EGP.
+**Exit demo:** log in → correct name/role in the shell → hard reload → login screen
+(memory-only session) → expire the token mid-session → one silent refresh → logout.
+A guarded route shows 403. An invoice PDF and an export file download as blobs. Dates and
+money render as `yyyy-MM-dd` / EGP.
 
 **Out of scope:** any business screen rewrite.
 

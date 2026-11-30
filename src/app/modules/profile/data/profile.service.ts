@@ -14,8 +14,10 @@ export class ProfileService {
   readonly loaded = signal(false);
 
   /**
-   * Runs once at application start. Restores the signed-in user (and role) from
-   * the API before the shell renders, so reload never falls back to mock data.
+   * Runs once at application start. The session is memory-only, so a fresh page
+   * load has no token and goes straight to the login screen. If a session is
+   * already in memory (e.g. an in-app navigation), the profile is refreshed
+   * before the shell renders.
    */
   bootstrap(): Observable<User | null> {
     if (!this.tokens.isAuthenticated()) {
