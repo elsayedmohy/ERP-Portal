@@ -1,11 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiError, ApiErrorResponse, ProblemDetails } from '@core/auth/auth.models';
 
-/**
- * Converts any HTTP/unknown error into one stable shape for screens and toasts.
- * The backend always answers business errors with RFC 7807 ProblemDetails, so
- * `detail`, `errors`, `code` and the correlation id are preserved.
- */
 export function toApiErrorResponse(errorResponse: unknown): ApiErrorResponse {
   if (isApiErrorResponse(errorResponse)) {
     return errorResponse;
@@ -76,7 +71,6 @@ export function isApiErrorResponse(value: unknown): value is ApiErrorResponse {
   );
 }
 
-/** Reads `Retry-After` (seconds or HTTP date) from a rate-limited response. */
 export function getRetryAfterSeconds(errorResponse: HttpErrorResponse): number | null {
   const raw = errorResponse.headers.get('Retry-After');
   if (!raw) {

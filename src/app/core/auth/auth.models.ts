@@ -3,14 +3,9 @@ export interface LoginRequest {
   password: string;
 }
 
-/**
- * Shape returned by `POST /auth/login` and `POST /auth/refresh`.
- * The backend uses `accessToken`, not `token`.
- */
 export interface AuthResponse {
   readonly accessToken: string;
   readonly refreshToken: string;
-  /** ISO-8601 date-time. */
   readonly expiresAt: string;
 }
 
@@ -37,10 +32,8 @@ export interface ProblemDetails {
   readonly detail?: string;
   readonly instance?: string;
   readonly errors?: Record<string, string[]>;
-  /** Business error code, e.g. `order_changed`. */
   readonly code?: string;
   readonly correlationId?: string;
-  /** ASP.NET Core trace id (present on default ProblemDetails responses). */
   readonly traceId?: string;
 }
 

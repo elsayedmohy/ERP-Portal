@@ -1,11 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { User } from '../../modules/profile/data/model';
 
-/**
- * Keys written by older builds of the portal. Tokens and the user are now
- * memory-only; these keys are removed once at start-up so a stale token can
- * never be picked up by another tool.
- */
 const LEGACY_STORAGE_KEYS = [
   'access_token',
   'refresh_token',
@@ -47,7 +42,6 @@ export class TokenService {
     return this.token() !== null;
   }
 
-  /** True when the access token is missing, unparseable or close to expiry. */
   isExpired(skewSeconds = 15): boolean {
     const value = this.expiresAt();
     if (!value) {
@@ -99,7 +93,6 @@ function purgeLegacyStorage(): void {
     try {
       localStorage.removeItem(key);
     } catch {
-      // Storage can be unavailable (private mode, quota); nothing to purge.
     }
   }
 }

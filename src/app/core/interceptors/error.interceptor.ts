@@ -50,8 +50,6 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
         }),
         switchMap((accessToken) =>
           next(request.clone({ setHeaders: { Authorization: `Bearer ${accessToken}` } })).pipe(
-            // Replay exactly once. A second 401 means the new token is also
-            // unusable (revoked/expired), so end the session.
             catchError((replayError: unknown) => {
               if (replayError instanceof HttpErrorResponse && replayError.status === 401) {
                 logout();
@@ -74,11 +72,8 @@ function notifyRateLimit(injector: Injector, error: HttpErrorResponse): void {
 
   lastRateLimitNoticeAt = now;
 
-  // Resolve the toast service lazily: most requests never hit this branch, and
-  // unit tests can run the interceptor without Taiga UI providers.
   try {
     injector.get(AlertService).error(statusMessage(429, getRetryAfterSeconds(error)));
   } catch {
-    // No notification UI available (e.g. tests) — the error still propagates.
   }
 }

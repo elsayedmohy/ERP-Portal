@@ -5,7 +5,6 @@ export interface AppConfig {
   readonly apiBaseUrl: string;
   readonly production: boolean;
   readonly appName: string;
-  /** Only UI preferences (e.g. dark mode) are persisted. */
   readonly themeStorageKey: string;
 }
 

@@ -1,8 +1,3 @@
-/**
- * Enum values and human labels copied from the backend enums.
- * Keep the values exactly as the API serialises them; only the labels change.
- */
-
 export const ORDER_STATUSES = [
   'Draft',
   'PendingApproval',
@@ -31,7 +26,6 @@ export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
   Cancelled: 'Cancelled',
 };
 
-/** Computed by the backend; stored on invoices. */
 export const INVOICE_PAYMENT_STATUSES = ['Due', 'PartiallyPaid', 'Paid', 'Overdue'] as const;
 export type InvoicePaymentStatus = (typeof INVOICE_PAYMENT_STATUSES)[number];
 export const INVOICE_PAYMENT_STATUS_LABELS: Record<InvoicePaymentStatus, string> = {
@@ -222,7 +216,6 @@ export const GOVERNORATE_LABELS: Record<Governorate, string> = {
   Matrouh: 'Matrouh',
 };
 
-/** Returns the human label for an API enum value, falling back to the raw value. */
 export function labelOf<T extends string>(
   labels: Record<T, string>,
   value: T | string | null | undefined,

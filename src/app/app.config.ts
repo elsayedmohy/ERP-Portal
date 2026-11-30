@@ -19,7 +19,6 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
-    // Restore the signed-in user (name + role) before the shell renders.
     provideAppInitializer(() => inject(ProfileService).bootstrap()),
     provideTaiga(),
     tuiDateFormatProvider({

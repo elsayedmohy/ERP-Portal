@@ -28,7 +28,6 @@ export class UsersService {
     return this.api.delete<void>(`users/${id}`);
   }
 
-  /** AUTH-06 — revoke every session for a user (admin action). */
   logoutAll(id: string): Observable<void> {
     return this.api.post<void>(`users/${id}/logout-all`);
   }

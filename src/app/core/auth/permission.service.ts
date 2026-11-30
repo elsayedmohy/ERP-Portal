@@ -29,7 +29,6 @@ export class PermissionService {
     return this.permissionSet().has(code);
   }
 
-  /** Empty requirement means "no restriction", so the content is visible. */
   hasAny(required: Requirement): boolean {
     const codes = toCodes(required);
     return codes.length === 0 || codes.some((code) => this.has(code));

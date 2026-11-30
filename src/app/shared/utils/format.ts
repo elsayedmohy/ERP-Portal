@@ -27,13 +27,11 @@ const DATE_TIME = new Intl.DateTimeFormat('en-GB', {
   hour12: false,
 });
 
-/** `EGP 1,234.56` (always two decimals). Returns an em dash for missing values. */
 export function formatMoney(value: number | string | null | undefined): string {
   const amount = toNumber(value);
   return amount === null ? '—' : MONEY.format(amount);
 }
 
-/** `1,234` by default; pass `fractionDigits` for decimals. */
 export function formatNumber(
   value: number | string | null | undefined,
   fractionDigits = 0,
@@ -53,11 +51,6 @@ export function formatNumber(
   }).format(amount);
 }
 
-/**
- * Business date in Cairo as `yyyy-MM-dd`.
- * `DateOnly` strings from the API are already in that format and are returned
- * unchanged, so a `2026-12-01` never shifts to the previous day.
- */
 export function formatDate(value: string | Date | null | undefined): string {
   if (!value) {
     return '—';
@@ -74,7 +67,6 @@ export function formatDate(value: string | Date | null | undefined): string {
   return date ? formatDateOnly(date) : '—';
 }
 
-/** `yyyy-MM-dd HH:mm` in Cairo (24-hour clock). */
 export function formatDateTime(value: string | Date | null | undefined): string {
   const date = toDate(value);
   if (!date) {
@@ -88,12 +80,10 @@ export function formatDateTime(value: string | Date | null | undefined): string 
   )}:${part(parts, 'minute')}`;
 }
 
-/** Today's business date (`yyyy-MM-dd`, Cairo). */
 export function todayDateOnly(): string {
   return formatDateOnly(new Date());
 }
 
-/** Serialises a native `Date` to a Cairo business date (`yyyy-MM-dd`). */
 export function formatDateOnly(value: Date): string {
   const parts = DATE_ONLY.formatToParts(value);
   const year = part(parts, 'year');

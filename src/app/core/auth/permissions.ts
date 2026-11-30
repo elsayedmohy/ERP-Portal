@@ -1,11 +1,3 @@
-/**
- * Exact permission codes from the backend (`PermissionCodes.cs`) and the
- * role → permission matrix from the backend role seeds.
- *
- * `/profile/me` does not expose permissions yet, so the portal derives them
- * from the role name. When the backend adds `permissions` to the profile, the
- * `PermissionService` prefers that list automatically.
- */
 export const PERMISSION = {
   usersRead: 'users.read',
   usersWrite: 'users.write',

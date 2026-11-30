@@ -14,7 +14,6 @@ export interface RequestOptions {
   readonly headers?: HttpHeaders | Record<string, string>;
 }
 
-/** Builds the `If-Match` header required by optimistic-concurrency endpoints. */
 export function ifMatch(version: string | number): Record<string, string> {
   const value = String(version).trim();
   const quoted = value.startsWith('"') || value.startsWith('W/"') ? value : `"${value}"`;
@@ -47,7 +46,6 @@ export class ApiService {
     return this.http.delete<T>(this.url(path), this.toOptions(options));
   }
 
-  /** Downloads a binary response such as an invoice PDF or an Excel export. */
   download(path: string, options?: RequestOptions): Observable<Blob> {
     return this.http.get(this.url(path), {
       ...this.toOptions(options),

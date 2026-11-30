@@ -17,8 +17,6 @@ export class AuthService {
   login(credentials: LoginRequest): Observable<AuthResponse> {
     return this.api.post<AuthResponse>('auth/login', credentials).pipe(
       tap((response) => this.persist(response)),
-      // Load the user (name + role) before the caller navigates into the shell.
-      // A profile failure must not turn a valid login into a failure.
       switchMap((response) =>
         this.profileService.refresh().pipe(
           catchError(() => of(null)),

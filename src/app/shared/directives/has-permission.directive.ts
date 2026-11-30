@@ -4,14 +4,6 @@ import { PermissionCode } from '@core/auth/permissions';
 
 type Requirement = PermissionCode | readonly PermissionCode[] | null;
 
-/**
- * Structural directive that renders its content only when the signed-in user
- * has at least one of the required permission codes.
- *
- * ```html
- * <a *hasPermission="'users.write'" tuiButton routerLink="new">New user</a>
- * ```
- */
 @Directive({ selector: '[hasPermission]' })
 export class HasPermissionDirective {
   private readonly permissions = inject(PermissionService);

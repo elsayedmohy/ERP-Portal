@@ -13,12 +13,6 @@ export class ProfileService {
   readonly profile = signal<User | null>(null);
   readonly loaded = signal(false);
 
-  /**
-   * Runs once at application start. The session is memory-only, so a fresh page
-   * load has no token and goes straight to the login screen. If a session is
-   * already in memory (e.g. an in-app navigation), the profile is refreshed
-   * before the shell renders.
-   */
   bootstrap(): Observable<User | null> {
     if (!this.tokens.isAuthenticated()) {
       this.loaded.set(true);

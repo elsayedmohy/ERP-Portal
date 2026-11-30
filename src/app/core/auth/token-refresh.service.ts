@@ -19,8 +19,6 @@ export class TokenRefreshService {
       })
       .pipe(
         map((res) => {
-          // The backend rotates the refresh token on every refresh, so both
-          // tokens must be persisted together.
           this.tokens.setTokens(res.accessToken, res.refreshToken, res.expiresAt);
           return res.accessToken;
         }),
