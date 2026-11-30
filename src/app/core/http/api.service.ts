@@ -1,4 +1,4 @@
-import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpHeaders, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { APP_CONFIG } from '../config/app-config';
@@ -11,6 +11,15 @@ export type QueryParams = HttpParams | { readonly [key: string]: QueryValue } | 
 export interface RequestOptions {
   readonly params?: QueryParams;
   readonly context?: HttpContext;
+  readonly headers?: HttpHeaders | Record<string, string>;
+}
+
+/** Builds the `If-Match` header required by optimistic-concurrency endpoints. */
+export function ifMatch(version: string | number): Record<string, string> {
+  const value = String(version).trim();
+  const quoted = value.startsWith('"') || value.startsWith('W/"') ? value : `"${value}"`;
+
+  return { 'If-Match': quoted };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -38,10 +47,23 @@ export class ApiService {
     return this.http.delete<T>(this.url(path), this.toOptions(options));
   }
 
-  private toOptions(options?: RequestOptions): { params?: HttpParams; context?: HttpContext } {
+  /** Downloads a binary response such as an invoice PDF or an Excel export. */
+  download(path: string, options?: RequestOptions): Observable<Blob> {
+    return this.http.get(this.url(path), {
+      ...this.toOptions(options),
+      responseType: 'blob',
+    });
+  }
+
+  private toOptions(options?: RequestOptions): {
+    params?: HttpParams;
+    context?: HttpContext;
+    headers?: HttpHeaders | Record<string, string>;
+  } {
     return {
       params: options?.params ? toHttpParams(options.params) : undefined,
       context: options?.context,
+      headers: options?.headers,
     };
   }
 

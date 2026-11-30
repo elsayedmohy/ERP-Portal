@@ -16,7 +16,7 @@ export interface PageQuery {
 export type SortDir = 'asc' | 'desc';
 export type QueryValue = string | number | boolean | null | undefined;
 
-export type PaymentMethod = 'Cash' | 'CreditCard';
+export type { PaymentMethod } from '@shared/data/labels';
 
 export type ColumnType =
   | 'text'

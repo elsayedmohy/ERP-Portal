@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
-import { MOCK_PAYMENT_TERMS } from '@mock/mock-data';
+import { PAYMENT_TERMS } from '@shared/data/labels';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { UI } from '@shared/ui';
 
@@ -57,7 +57,7 @@ import { UI } from '@shared/ui';
 })
 export class SupplierForm {
   readonly mode = input<'create' | 'edit'>('create');
-  protected readonly paymentTerms = MOCK_PAYMENT_TERMS;
+  protected readonly paymentTerms = PAYMENT_TERMS;
   protected readonly form = new FormGroup({
     companyName: new FormControl(''),
     contactName: new FormControl(''),

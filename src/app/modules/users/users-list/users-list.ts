@@ -18,10 +18,20 @@ import { RolesService } from '../../roles/data/roles.service';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Column } from '../../models';
 import { DataTable } from '@shared/components/data-table/data-table';
+import { HasPermissionDirective } from '@shared/directives/has-permission.directive';
 
 @Component({
   selector: 'app-users-list',
-  imports: [...UI, PageHeader, FilterBar, DataTable, EmptyState, ErrorState, TableSkeleton],
+  imports: [
+    ...UI,
+    PageHeader,
+    FilterBar,
+    DataTable,
+    EmptyState,
+    ErrorState,
+    TableSkeleton,
+    HasPermissionDirective,
+  ],
   templateUrl: 'users-list.html',
 })
 export class UsersList {

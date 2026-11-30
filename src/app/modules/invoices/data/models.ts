@@ -1,4 +1,5 @@
 import { PageQuery, PaymentMethod } from '../../models';
+import type { InvoiceStatus } from '@shared/data/labels';
 
 export interface InvoiceQuery extends PageQuery {
   status?: InvoiceStatus | null;
@@ -73,4 +74,4 @@ export interface PayInvoiceRequest {
   paymentDate?: string | null;
 }
 
-export type InvoiceStatus = 'Issued' | 'Paid' | 'Draft' | 'Cancelled';
+export type { InvoiceStatus } from '@shared/data/labels';

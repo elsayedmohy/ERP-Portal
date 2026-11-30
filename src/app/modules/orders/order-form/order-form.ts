@@ -3,7 +3,7 @@ import { FormControl, FormGroup } from '@angular/forms';
 import { TuiStringHandler } from '@taiga-ui/cdk';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { UI } from '@shared/ui';
-import { PAYMENT_METHODS } from '../../constants';
+import { PAYMENT_METHODS } from '@shared/data/labels';
 import { ProductsService } from '../../products/data/products.service';
 import { Router } from '@angular/router';
 import { AlertService } from '@core/services/alert.service';

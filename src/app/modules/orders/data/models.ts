@@ -1,4 +1,5 @@
 import { PageQuery, PaymentMethod } from '../../models';
+import type { OrderStatus } from '@shared/data/labels';
 
 export interface OrderQuery extends PageQuery {
   status?: OrderStatus | null;
@@ -63,4 +64,4 @@ export interface OrderLine {
   discount: number;
 }
 
-export type OrderStatus = 'Pending' | 'Confirmed' | 'Shipped' | 'Delivered';
+export type { OrderStatus } from '@shared/data/labels';

@@ -1,10 +1,6 @@
 import { Component } from '@angular/core';
-import {
-  MOCK_PO_STATUSES,
-  MOCK_PRODUCTS,
-  MOCK_PURCHASE_ORDERS,
-  MOCK_SUPPLIERS,
-} from '@mock/mock-data';
+import { MOCK_PRODUCTS, MOCK_PURCHASE_ORDERS, MOCK_SUPPLIERS } from '@mock/mock-data';
+import { PURCHASE_ORDER_STATUSES } from '@shared/data/labels';
 import { LineItemsEditor } from '@shared/components/line-items-editor/line-items-editor';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { StatusBadge } from '@shared/components/status-badge/status-badge';
@@ -87,5 +83,5 @@ export class PurchaseOrderDetail {
   protected readonly order = MOCK_PURCHASE_ORDERS[1];
   protected readonly supplier = MOCK_SUPPLIERS[1];
   protected readonly products = MOCK_PRODUCTS.map((p) => p.name);
-  protected readonly statuses = MOCK_PO_STATUSES;
+  protected readonly statuses = PURCHASE_ORDER_STATUSES;
 }

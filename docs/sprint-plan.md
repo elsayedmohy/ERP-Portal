@@ -83,24 +83,30 @@ gate by permission and format dates/money consistently. Everything else is block
 
 **Backlog**
 
-- [ ] **AUTH-01/02/03/04/05** Fix `AuthResponse` → `accessToken`; update `AuthService`
+- [x] **AUTH-01/02/03/04/05** Fix `AuthResponse` → `accessToken`; update `AuthService`
       and `TokenRefreshService`; rotate both tokens on refresh; replay once then log out.
-- [ ] Fix `TokenService.setUser()` — persist the user as JSON (not `user.toString()`),
+- [x] Fix `TokenService.setUser()` — persist the user as JSON (not `user.toString()`),
       restore it on reload.
-- [ ] Bootstrap `GET /profile/me` before rendering the shell; put the real user in
+- [x] Bootstrap `GET /profile/me` before rendering the shell; put the real user in
       `TokenService`; remove `MOCK_CURRENT_USER` and `MOCK_NOTIFICATIONS` from the shell.
-- [ ] **AUTH-06** `POST /users/{id}/logout-all` wiring (UI lands in Sprint 1).
-- [ ] Extend `ApiService` / `RequestOptions` with custom headers (`If-Match`, `Accept`)
+- [x] **AUTH-06** `POST /users/{id}/logout-all` wiring (UI lands in Sprint 1).
+- [x] Extend `ApiService` / `RequestOptions` with custom headers (`If-Match`, `Accept`)
       and `responseType: 'blob'`; add `download(path)` helper.
-- [ ] Normalize ProblemDetails (`title`, `detail`, `errors`, `code`, `correlationId`);
+- [x] Normalize ProblemDetails (`title`, `detail`, `errors`, `code`, `correlationId`);
       map 400 / 401 / 403 / 404 / 409 / 423 / 428 / 429 / 499 / 504 to friendly states.
       Add a 403 page and a global 429 message with `Retry-After`.
-- [ ] Add `PermissionService` + `*hasPermission` directive + permission route guard.
+- [x] Add `PermissionService` + `*hasPermission` directive + permission route guard.
       Short-term source: role name → README matrix; long-term: backend returns
       `permissions` on `/profile/me`.
-- [ ] Shared enum/label maps (order, invoice, payment, stock, transfer, shipment,
+- [x] Shared enum/label maps (order, invoice, payment, stock, transfer, shipment,
       export statuses; 27 governorates; payment terms/methods) and EGP / `yyyy-MM-dd`
-      formatters. Delete dependence on `MOCK_*` enum arrays.
+      formatters. Delete dependence on `MOCK_*` enum arrays in backend-backed modules.
+
+**Status (implemented on this branch):** the foundation is in place and `ng build` +
+`ng test` (20 specs) pass. The blob `download()` helper and `If-Match` builder are ready;
+the invoice PDF/export endpoints that consume them arrive in Sprint 7/8. Obsolete
+modules (projects, tasks, reports, automation, notifications, audit, webhooks) keep
+their mock data until Sprint 9 removes them.
 
 **Exit demo:** log in → hard reload → still signed in with the correct name/role →
 expire the token → one silent refresh → logout. A guarded route shows 403. An invoice

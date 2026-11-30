@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { TuiStringHandler } from '@taiga-ui/cdk';
-import { MOCK_ORDER_STATUSES } from '@mock/mock-data';
+import { ORDER_STATUSES } from '@shared/data/labels';
 import { DataTable } from '@shared/components/data-table/data-table';
 import { FilterBar } from '@shared/components/filter-bar/filter-bar';
 import { PageHeader } from '@shared/components/page-header/page-header';
@@ -116,7 +116,7 @@ export class OrdersList {
   });
 
   protected readonly orders = listState(this.query, (q) => this.service.list(q));
-  protected readonly statuses = MOCK_ORDER_STATUSES;
+  protected readonly statuses = ORDER_STATUSES;
   protected readonly customers = toSignal(this.customerService.list().pipe(map((r) => r.items)), {
     initialValue: [],
   });

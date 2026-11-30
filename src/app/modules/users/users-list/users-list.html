@@ -3,10 +3,18 @@
     heading="Users"
     [breadcrumbs]="[{ label: 'Administration' }, { label: 'Users' }]"
   >
-    <a tuiButton appearance="floating" size="m" iconStart="@tui.shield" routerLink="/roles"
-    >Manage roles</a
+    <a
+      *hasPermission="'roles.read'"
+      tuiButton
+      appearance="floating"
+      size="m"
+      iconStart="@tui.shield"
+      routerLink="/roles"
+      >Manage roles</a
     >
-    <a tuiButton size="m" iconStart="@tui.plus" routerLink="new">New user</a>
+    <a *hasPermission="'users.write'" tuiButton size="m" iconStart="@tui.plus" routerLink="new"
+      >New user</a
+    >
   </app-page-header>
 
   <app-filter-bar
@@ -33,7 +41,7 @@
       @if (query().search) {
         <app-empty-state
           icon="@tui.search-x"
-          heading="No matching customers"
+          heading="No matching users"
           [message]="'Nothing matches “' + query().search + '”.'"
         >
           <button
@@ -49,10 +57,17 @@
       } @else {
         <app-empty-state
           icon="@tui.contact"
-          heading="No customers yet"
-          message="Create your first customer to start taking orders."
+          heading="No users yet"
+          message="Create your first user and assign a role."
         >
-          <a tuiButton size="s" iconStart="@tui.plus" routerLink="new">New customer</a>
+          <a
+            *hasPermission="'users.write'"
+            tuiButton
+            size="s"
+            iconStart="@tui.plus"
+            routerLink="new"
+            >New user</a
+          >
         </app-empty-state>
       }
     } @else {

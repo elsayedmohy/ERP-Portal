@@ -42,6 +42,14 @@ main {
   padding: 0.5rem;
 }
 
+.notifications__empty {
+  margin: 0;
+  padding: 1rem 0.5rem;
+  color: var(--tui-text-tertiary);
+  text-align: center;
+  font: var(--tui-typography-body-s);
+}
+
 .notification {
   align-items: flex-start;
   gap: 0.75rem;

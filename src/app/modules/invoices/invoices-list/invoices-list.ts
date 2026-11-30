@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import type { TuiDayRange } from '@taiga-ui/cdk';
-import { MOCK_CUSTOMERS, MOCK_INVOICE_STATUSES, MOCK_INVOICES } from '@mock/mock-data';
+import { MOCK_CUSTOMERS, MOCK_INVOICES } from '@mock/mock-data';
+import { INVOICE_STATUSES } from '@shared/data/labels';
 import { DataTable } from '@shared/components/data-table/data-table';
 import { FilterBar } from '@shared/components/filter-bar/filter-bar';
 import { PageHeader } from '@shared/components/page-header/page-header';
@@ -45,7 +46,7 @@ import { Column } from '../../models';
 })
 export class InvoicesList {
   protected readonly invoices = MOCK_INVOICES;
-  protected readonly statuses = MOCK_INVOICE_STATUSES;
+  protected readonly statuses = INVOICE_STATUSES;
   protected readonly customers = MOCK_CUSTOMERS.map((c) => c.name);
   protected status: string | null = null;
   protected customer: string | null = null;

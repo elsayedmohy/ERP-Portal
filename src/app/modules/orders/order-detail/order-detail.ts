@@ -9,7 +9,7 @@ import { OrdersService } from '../data/orders.service';
 import { TuiDialogService } from '@taiga-ui/core';
 import { AlertService } from '@core/services/alert.service';
 import { PageLoader } from '@shared/components/page-loader/page-loader';
-import { ORDER_STATUSES } from '../../constants';
+import { ORDER_STATUSES } from '@shared/data/labels';
 import { OrderDetails } from '../data/models';
 import { LineItemsEditor } from '@shared/components/line-items-editor/line-items-editor';
 import { ProductsService } from '../../products/data/products.service';

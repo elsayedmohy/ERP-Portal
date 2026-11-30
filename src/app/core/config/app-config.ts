@@ -7,6 +7,7 @@ export interface AppConfig {
   readonly appName: string;
   readonly tokenStorageKey: string;
   readonly refreshTokenStorageKey: string;
+  readonly expiresAtStorageKey: string;
   readonly userStorageKey: string;
   readonly themeStorageKey: string;
 }
@@ -16,6 +17,7 @@ export const appConfig: AppConfig = {
   appName: 'ERP',
   tokenStorageKey: 'access_token',
   refreshTokenStorageKey: 'refresh_token',
+  expiresAtStorageKey: 'access_token_expires_at',
   userStorageKey: 'user',
   themeStorageKey: 'tuiDark',
 };

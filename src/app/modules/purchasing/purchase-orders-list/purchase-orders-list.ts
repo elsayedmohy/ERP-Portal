@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
-import { MOCK_PO_STATUSES, MOCK_PURCHASE_ORDERS, MOCK_SUPPLIERS } from '@mock/mock-data';
+import { MOCK_PURCHASE_ORDERS, MOCK_SUPPLIERS } from '@mock/mock-data';
+import { PURCHASE_ORDER_STATUSES } from '@shared/data/labels';
 import { DataTable } from '@shared/components/data-table/data-table';
 import { FilterBar } from '@shared/components/filter-bar/filter-bar';
 import { PageHeader } from '@shared/components/page-header/page-header';
@@ -39,7 +40,7 @@ import { Column } from '../../models';
 export class PurchaseOrdersList {
   protected readonly orders = MOCK_PURCHASE_ORDERS;
   protected readonly suppliers = MOCK_SUPPLIERS.map((s) => s.companyName);
-  protected readonly statuses = MOCK_PO_STATUSES;
+  protected readonly statuses = PURCHASE_ORDER_STATUSES;
   protected supplier: string | null = null;
   protected status: string | null = null;
   protected readonly columns: Column[] = [
