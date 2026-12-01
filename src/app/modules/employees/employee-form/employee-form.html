@@ -1,75 +1,104 @@
+@let s = state;
+
 <div class="page">
   <app-page-header
-    [heading]="mode() === 'edit' ? 'Edit employee' : 'New employee'"
+    [heading]="s.isEdit() ? 'Edit employee' : 'New employee'"
     [breadcrumbs]="[
       { label: 'HR' },
       { label: 'Employees', link: '/employees' },
-      { label: mode() === 'edit' ? 'Edit' : 'New' },
+      { label: s.isEdit() ? 'Edit' : 'New' },
     ]"
   />
 
-  <form [formGroup]="form" class="grid-3">
-    <section tuiCardLarge appearance="outline-grayscale" tuiForm="m" class="span-2">
+  @if (s.loadError()) {
+    <app-error-state heading="Couldn't load employee" [message]="s.loadError()!" [retryable]="false">
+      <a tuiButton size="s" appearance="secondary" routerLink="/employees">Back to employees</a>
+    </app-error-state>
+  } @else if (s.loading()) {
+    <page-loader />
+  } @else {
+    <form tuiCardLarge appearance="outline-grayscale" tuiForm="m" [formGroup]="form" (ngSubmit)="s.submit()">
+      @if (s.formError()) {
+        <div tuiNotification appearance="negative" size="m">{{ s.formError() }}</div>
+      }
+
       <header tuiHeader="h5"><h3 tuiTitle>Personal</h3></header>
       <div class="grid-2">
-        <tui-textfield>
-          <label tuiLabel>First name</label>
-          <input tuiInput formControlName="firstName" placeholder="Sara" />
-        </tui-textfield>
-        <tui-textfield>
-          <label tuiLabel>Last name</label>
-          <input tuiInput formControlName="lastName" placeholder="Ahmed" />
-        </tui-textfield>
-        <tui-textfield>
-          <label tuiLabel>Email</label>
-          <input tuiInput formControlName="email" type="email" />
-        </tui-textfield>
-        <tui-textfield>
-          <label tuiLabel>Phone</label>
-          <input tuiInput formControlName="phone" type="tel" />
-        </tui-textfield>
+        <div class="field">
+          <tui-textfield>
+            <label tuiLabel>First name</label>
+            <input tuiInput formControlName="firstName" maxlength="100" />
+          </tui-textfield>
+          <app-field-error [control]="form.controls.firstName" />
+        </div>
+        <div class="field">
+          <tui-textfield>
+            <label tuiLabel>Last name</label>
+            <input tuiInput formControlName="lastName" maxlength="100" />
+          </tui-textfield>
+          <app-field-error [control]="form.controls.lastName" />
+        </div>
+        <div class="field">
+          <tui-textfield>
+            <label tuiLabel>Email</label>
+            <input tuiInput formControlName="email" type="email" [readOnly]="s.isEdit()" />
+          </tui-textfield>
+          <app-field-error [control]="form.controls.email" />
+        </div>
+        <div class="field">
+          <tui-textfield>
+            <label tuiLabel>Phone number</label>
+            <input tuiInput formControlName="phoneNumber" maxlength="50" />
+          </tui-textfield>
+          <app-field-error [control]="form.controls.phoneNumber" />
+        </div>
       </div>
 
       <header tuiHeader="h5"><h3 tuiTitle>Employment</h3></header>
       <div class="grid-2">
-        <tui-textfield tuiChevron>
-          <label tuiLabel>Department</label>
-          <input tuiSelect formControlName="department" />
-          <tui-data-list-wrapper *tuiDropdown [items]="departments" />
-        </tui-textfield>
-        <tui-textfield>
-          <label tuiLabel>Position</label>
-          <input tuiInput formControlName="position" placeholder="Senior Developer" />
-        </tui-textfield>
-        <tui-textfield>
-          <label tuiLabel>Hire date</label>
-          <input tuiInputDate formControlName="hireDate" />
-          <tui-calendar *tuiDropdown />
-        </tui-textfield>
-        <tui-textfield>
-          <label tuiLabel>Salary</label>
-          <input tuiInputNumber prefix="$ " formControlName="salary" />
-        </tui-textfield>
+        <div class="field">
+          <tui-textfield tuiChevron [stringify]="deptStringify">
+            <label tuiLabel>Department</label>
+            <input tuiSelect formControlName="departmentId" />
+            <tui-data-list *tuiDropdown>
+              @for (item of departments(); track item.id) {
+                <button tuiOption type="button" [value]="item.id">{{ item.name }}</button>
+              }
+            </tui-data-list>
+          </tui-textfield>
+          <app-field-error [control]="form.controls.departmentId" />
+        </div>
+        <div class="field">
+          <tui-textfield>
+            <label tuiLabel>Position</label>
+            <input tuiInput formControlName="position" maxlength="100" />
+          </tui-textfield>
+          <app-field-error [control]="form.controls.position" />
+        </div>
+        <div class="field">
+          <tui-textfield>
+            <label tuiLabel>Hire date</label>
+            <input tuiInput type="date" formControlName="hireDate" />
+          </tui-textfield>
+          <app-field-error [control]="form.controls.hireDate" />
+        </div>
+        @if (canViewSalary) {
+          <div class="field">
+            <tui-textfield>
+              <label tuiLabel>Salary{{ s.isEdit() ? '' : ' *' }}</label>
+              <input tuiInputNumber formControlName="salary" [min]="0" />
+            </tui-textfield>
+            <app-field-error [control]="form.controls.salary" />
+          </div>
+        }
       </div>
 
       <footer>
         <a tuiButton appearance="secondary" size="m" routerLink="/employees">Cancel</a>
-        <button tuiButton size="m" type="button">
-          {{ mode() === 'edit' ? 'Update' : 'Save' }}
+        <button tuiButton size="m" type="submit" [disabled]="s.saving()">
+          {{ s.saving() ? 'Saving…' : s.isEdit() ? 'Update' : 'Save' }}
         </button>
       </footer>
-    </section>
-
-    <section tuiCardLarge appearance="outline-grayscale">
-      <header tuiHeader="h5">
-        <h3 tuiTitle>
-          Profile photo
-          <span tuiSubtitle>Optional</span>
-        </h3>
-      </header>
-      <label tuiInputFiles>
-        <input accept="image/*" tuiInputFiles formControlName="photo" />
-      </label>
-    </section>
-  </form>
+    </form>
+  }
 </div>

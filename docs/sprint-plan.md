@@ -155,16 +155,16 @@ orders is blocked with counts; no request goes to `/customers`.
 
 **Backlog**
 
-- [ ] **CAT-01…05** Products list with `minPrice`/`maxPrice`/`categoryId`/`materialId`,
+- [x] **CAT-01…05** Products list with `minPrice`/`maxPrice`/`categoryId`/`materialId`,
       sort whitelist; full create/edit model (`reorderLevel`, dimensions, weight,
       material); SKU duplicate 409; detail; price history; soft delete.
-- [ ] Cost gating: hide cost column/input without `products.view-cost`; never send
+- [x] Cost gating: hide cost column/input without `products.view-cost`; never send
       `costPrice` without it (backend rejects).
-- [ ] Clarify on the UI that `stockQuantity` = **available** (on-hand − reserved).
-- [ ] **CAT-06** Categories CRUD (name only; no product count).
-- [ ] **CAT-07** Materials list/create/update (no delete).
-- [ ] **HR-01** Departments CRUD.
-- [ ] **HR-02…05** Employees list/filter by department/position, create/edit/delete;
+- [x] Clarify on the UI that `stockQuantity` = **available** (on-hand − reserved).
+- [x] **CAT-06** Categories CRUD (name only; no product count).
+- [x] **CAT-07** Materials list/create/update (no delete).
+- [x] **HR-01** Departments CRUD.
+- [x] **HR-02…05** Employees list/filter by department/position, create/edit/delete;
       salary column/field only with `employees.view-salary`; salary required on create.
 
 **Exit demo:** InventoryManager creates a product with material, dimensions and reorder

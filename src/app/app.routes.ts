@@ -62,6 +62,11 @@ export const routes: Routes = [
         loadChildren: () => import('./modules/categories/categories.routes'),
       },
       {
+        path: 'materials',
+        canActivate: [permissionGuard(P.productsRead)],
+        loadChildren: () => import('./modules/materials/materials.routes'),
+      },
+      {
         path: 'suppliers',
         canActivate: [permissionGuard(P.suppliersRead)],
         loadChildren: () => import('./modules/suppliers/suppliers.routes'),
@@ -85,6 +90,11 @@ export const routes: Routes = [
         path: 'employees',
         canActivate: [permissionGuard(P.employeesRead)],
         loadChildren: () => import('./modules/employees/employees.routes'),
+      },
+      {
+        path: 'departments',
+        canActivate: [permissionGuard(P.departmentsRead)],
+        loadChildren: () => import('./modules/departments/departments.routes'),
       },
       // Level 2
       { path: 'projects', loadChildren: () => import('./modules/projects/projects.routes') },

@@ -6,20 +6,10 @@
     [breadcrumbs]="[
       { label: 'Inventory' },
       { label: 'Products', link: '/products' },
-      { label: s.isEdit() ?  'Edit' : 'New' },
+      { label: s.isEdit() ? 'Edit' : 'New' },
     ]"
-  >
-    @if (s.isEdit()) {
-      <a
-        tuiButton
-        appearance="secondary"
-        size="m"
-        iconStart="@tui.package-plus"
-        routerLink="../stock"
-        >Adjust stock</a
-      >
-    }
-  </app-page-header>
+  />
+
   @if (s.loadError()) {
     <app-error-state heading="Couldn't load product" [message]="s.loadError()!" [retryable]="false">
       <a tuiButton size="s" appearance="secondary" routerLink="/products">Back to products</a>
@@ -27,97 +17,126 @@
   } @else if (s.loading()) {
     <page-loader />
   } @else {
-    <form class="grid-3" tuiCardLarge appearance="outline-grayscale" tuiForm="m" [formGroup]="form" (ngSubmit)="s.submit()">
+    <form tuiCardLarge appearance="outline-grayscale" tuiForm="m" [formGroup]="form" (ngSubmit)="s.submit()">
       @if (s.formError()) {
         <div tuiNotification appearance="negative" size="m">{{ s.formError() }}</div>
       }
 
+      <header tuiHeader="h5"><h3 tuiTitle>Details</h3></header>
       <div class="grid-2">
-        @for (f of fields; track f.key) {
-          <div class="field" >
-            <tui-textfield>
-              <label tuiLabel>{{ f.label }}</label>
-              <input tuiInput [formControlName]="f.key" [type]="f.type ?? 'text'"
-                     [placeholder]="f.placeholder" />
-            </tui-textfield>
+        <div class="field">
+          <tui-textfield>
+            <label tuiLabel>Name</label>
+            <input tuiInput formControlName="name" placeholder="Product name" maxlength="200" />
+          </tui-textfield>
+          <app-field-error [control]="form.controls.name" />
+        </div>
 
-<!--            <app-field-error [control]="form.controls[f.key]" />-->
+        <div class="field">
+          <tui-textfield>
+            <label tuiLabel>SKU</label>
+            <input tuiInput formControlName="sku" placeholder="SKU-001" maxlength="50" />
+          </tui-textfield>
+          <app-field-error [control]="form.controls.sku" />
+        </div>
+
+        <div class="field">
+          <tui-textfield tuiChevron [stringify]="categoryStringify">
+            <label tuiLabel>Category</label>
+            <input tuiSelect formControlName="categoryId" />
+            <tui-data-list *tuiDropdown>
+              @for (item of categories(); track item.id) {
+                <button tuiOption type="button" [value]="item.id">{{ item.name }}</button>
+              }
+            </tui-data-list>
+          </tui-textfield>
+          <app-field-error [control]="form.controls.categoryId" />
+        </div>
+
+        <div class="field">
+          <tui-textfield tuiChevron [stringify]="materialStringify">
+            <label tuiLabel>Material (optional)</label>
+            <input tuiSelect formControlName="materialId" />
+            <tui-data-list *tuiDropdown>
+              <button tuiOption type="button" [value]="null">None</button>
+              @for (item of materials(); track item.id) {
+                <button tuiOption type="button" [value]="item.id">{{ item.name }}</button>
+              }
+            </tui-data-list>
+          </tui-textfield>
+        </div>
+      </div>
+
+      <header tuiHeader="h5"><h3 tuiTitle>Pricing & stock</h3></header>
+      <div class="grid-2">
+        <div class="field">
+          <tui-textfield>
+            <label tuiLabel>Unit price</label>
+            <input tuiInputNumber formControlName="unitPrice" [min]="0.01" />
+          </tui-textfield>
+          <app-field-error [control]="form.controls.unitPrice" />
+        </div>
+
+        @if (canViewCost) {
+          <div class="field">
+            <tui-textfield>
+              <label tuiLabel>Cost price</label>
+              <input tuiInputNumber formControlName="costPrice" [min]="0" />
+            </tui-textfield>
+            <app-field-error [control]="form.controls.costPrice" />
           </div>
         }
-        <tui-textfield tuiChevron
-                       tuiTextfieldSize="m"
-                       [stringify]="stringify">
-          <input
-            tuiSelect
-            placeholder="All categories"
-            formControlName="categoryId"
-          />
 
+        <div class="field">
+          <tui-textfield>
+            <label tuiLabel>Reorder level</label>
+            <input tuiInputNumber formControlName="reorderLevel" [min]="0" />
+          </tui-textfield>
+          <app-field-error [control]="form.controls.reorderLevel" />
+        </div>
+      </div>
+      <div tuiNotification appearance="info" size="s">
+        Stock quantity is available stock (on-hand minus reserved) and is managed by inventory movements.
+      </div>
 
-          <tui-data-list *tuiDropdown>
-            @for (item of categories(); track item) {
-              <button
-                tuiOption
-                type="button"
-                [value]="item.id"
-              >
-                {{ item.name }}
-              </button>
-            }
-          </tui-data-list>
-        </tui-textfield>
+      <header tuiHeader="h5"><h3 tuiTitle>Dimensions & weight (optional)</h3></header>
+      <div class="grid-2">
+        <div class="field">
+          <tui-textfield>
+            <label tuiLabel>Length (cm)</label>
+            <input tuiInputNumber formControlName="lengthCm" [min]="1" />
+          </tui-textfield>
+          <app-field-error [control]="form.controls.lengthCm" />
+        </div>
+        <div class="field">
+          <tui-textfield>
+            <label tuiLabel>Width (cm)</label>
+            <input tuiInputNumber formControlName="widthCm" [min]="1" />
+          </tui-textfield>
+          <app-field-error [control]="form.controls.widthCm" />
+        </div>
+        <div class="field">
+          <tui-textfield>
+            <label tuiLabel>Height (cm)</label>
+            <input tuiInputNumber formControlName="heightCm" [min]="1" />
+          </tui-textfield>
+          <app-field-error [control]="form.controls.heightCm" />
+        </div>
+        <div class="field">
+          <tui-textfield>
+            <label tuiLabel>Weight (kg)</label>
+            <input tuiInputNumber formControlName="weightKg" [min]="0.01" />
+          </tui-textfield>
+          <app-field-error [control]="form.controls.weightKg" />
+        </div>
       </div>
 
       <footer>
-        <a tuiButton appearance="secondary" size="m"
-           [routerLink]="s.isEdit() ? ['/products', id()] : '/products'">Cancel</a>
+        <a tuiButton appearance="secondary" size="m" routerLink="/products">Cancel</a>
         <button tuiButton size="m" type="submit" [disabled]="s.saving()">
           {{ s.saving() ? 'Saving…' : s.isEdit() ? 'Update' : 'Save' }}
         </button>
       </footer>
     </form>
   }
-<!--  <form [formGroup]="form" class="grid-3">-->
-<!--    <section tuiCardLarge appearance="outline-grayscale" tuiForm="m" class="span-2">-->
-<!--      <header tuiHeader="h5"><h3 tuiTitle>Details</h3></header>-->
-<!--      <div class="grid-2">-->
-<!--        <tui-textfield>-->
-<!--          <label tuiLabel>Name</label>-->
-<!--          <input tuiInput formControlName="name" placeholder="Laptop Pro 15" />-->
-<!--        </tui-textfield>-->
-<!--        <tui-textfield>-->
-<!--          <label tuiLabel>SKU</label>-->
-<!--          <input tuiInput formControlName="sku" placeholder="LP-15-001" />-->
-<!--        </tui-textfield>-->
-
-<!--      </div>-->
-
-<!--      <header tuiHeader="h5"><h3 tuiTitle>Pricing &amp; stock</h3></header>-->
-<!--      <div class="grid-2">-->
-<!--        <tui-textfield>-->
-<!--          <label tuiLabel>Unit price</label>-->
-<!--          <input tuiInputNumber prefix="$ " formControlName="unitPrice" />-->
-<!--        </tui-textfield>-->
-<!--        <tui-textfield>-->
-<!--          <label tuiLabel>Cost price</label>-->
-<!--          <input tuiInputNumber prefix="$ " formControlName="costPrice" />-->
-<!--        </tui-textfield>-->
-<!--        <tui-textfield>-->
-<!--          <label tuiLabel>Stock quantity</label>-->
-<!--          <input tuiInputNumber formControlName="stockQuantity" />-->
-<!--        </tui-textfield>-->
-<!--        <tui-textfield>-->
-<!--          <label tuiLabel>Reorder level</label>-->
-<!--          <input tuiInputNumber formControlName="reorderLevel" />-->
-<!--        </tui-textfield>-->
-<!--      </div>-->
-
-<!--      <footer>-->
-<!--        <a tuiButton appearance="secondary" size="m" routerLink="/products">Cancel</a>-->
-<!--        <button tuiButton size="m" type="button">-->
-<!--          {{ s.isEdit() ?  'Update' : 'Save' }}-->
-<!--        </button>-->
-<!--      </footer>-->
-<!--    </section>-->
-<!--  </form>-->
 </div>

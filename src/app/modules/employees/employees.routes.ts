@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { permissionGuard } from '@core/guards/permission.guard';
+import { PERMISSION as P } from '@core/auth/permissions';
 
 export default [
   {
@@ -7,6 +9,7 @@ export default [
   },
   {
     path: 'new',
+    canActivate: [permissionGuard(P.employeesWrite)],
     loadComponent: () => import('./employee-form/employee-form').then((m) => m.EmployeeForm),
   },
   {
@@ -15,6 +18,7 @@ export default [
   },
   {
     path: ':id/edit',
+    canActivate: [permissionGuard(P.employeesWrite)],
     data: { mode: 'edit' },
     loadComponent: () => import('./employee-form/employee-form').then((m) => m.EmployeeForm),
   },
