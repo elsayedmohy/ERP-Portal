@@ -1,35 +1,39 @@
 <div class="page">
   @if (loading()) {
-    <page-loader/>
-  }
-  @else if (customer(); as customer) {
+    <page-loader />
+  } @else if (loadError()) {
+    <app-error-state heading="Couldn't load showroom" [message]="loadError()!" [retryable]="false">
+      <a tuiButton size="s" appearance="secondary" routerLink="/showrooms">Back to showrooms</a>
+    </app-error-state>
+  } @else if (showroom(); as showroom) {
     <app-page-header
-      [heading]="customer.name"
-      [subtitle]="customer.city + ', ' + customer.country"
+      [heading]="showroom.name"
+      [subtitle]="showroom.city + ', ' + showroom.country"
       [breadcrumbs]="[
-      { label: 'Sales' },
-      { label: 'Customers', link: '/customers' },
-      { label: customer.name },
-    ]"
+        { label: 'Sales' },
+        { label: 'Showrooms', link: '/showrooms' },
+        { label: showroom.name },
+      ]"
     >
       <a
         tuiButton
         appearance="secondary"
         size="m"
         iconStart="@tui.pencil"
-        [routerLink]="['/customers', customer.id, 'edit']"
-      >Edit</a
+        [routerLink]="['/showrooms', showroom.id, 'edit']"
+        >Edit</a
       >
       <a tuiButton appearance="secondary" size="m" iconStart="@tui.plus" routerLink="/orders/new"
-      >New order</a
+        >New order</a
       >
       <button
+        *hasPermission="'showrooms.write'"
         tuiButton
         appearance="outline-destructive"
         size="m"
         iconStart="@tui.trash-2"
         type="button"
-        (click)="delete(customer.id)"
+        (click)="delete(showroom.id)"
       >
         Delete
       </button>
@@ -41,24 +45,23 @@
       <button tuiTab type="button" iconStart="@tui.file-text">Invoices</button>
     </tui-tabs>
 
-
     @switch (tab()) {
       @case (0) {
         <section tuiCardLarge appearance="outline-grayscale">
           <dl class="dl">
             <dt>Email</dt>
-            <dd>{{ customer.email }}</dd>
+            <dd>{{ showroom.email || '—' }}</dd>
             <dt>Phone</dt>
-            <dd>{{ customer.phoneNumber }}</dd>
+            <dd>{{ showroom.phoneNumber }}</dd>
             <dt>Address</dt>
-            <dd>{{ customer.address }}</dd>
+            <dd>{{ showroom.address }}</dd>
             <dt>City</dt>
-            <dd>{{ customer.city }}</dd>
+            <dd>{{ showroom.city }}</dd>
             <dt>Country</dt>
-            <dd>{{ customer.country }}</dd>
+            <dd>{{ showroom.country }}</dd>
             <dt>Tax ID</dt>
             <dd>
-              <code>{{ customer.taxId }}</code>
+              <code>{{ showroom.taxId }}</code>
             </dd>
           </dl>
         </section>
@@ -66,13 +69,16 @@
       @case (1) {
         @let s = orders;
         @if (s.initialLoading()) {
-          <app-table-skeleton [columns]="orderColumns" [rows]="5"/>
+          <app-table-skeleton [columns]="orderColumns" [rows]="5" />
         } @else if (s.error() && !s.data()) {
           <app-error-state [message]="s.error()!" (retry)="s.reload()" />
         } @else if (s.data(); as page) {
           @if (page.total === 0) {
-            <app-empty-state icon="@tui.file-text" heading="No invoices yet"
-                             message="orders for this customer will appear here." />
+            <app-empty-state
+              icon="@tui.receipt"
+              heading="No orders yet"
+              message="Orders for this showroom will appear here."
+            />
           } @else {
             <app-data-table
               [class.refreshing]="s.loading()"
@@ -91,13 +97,16 @@
       @case (2) {
         @let s = invoices;
         @if (s.initialLoading()) {
-          <app-table-skeleton [columns]="invoiceColumns" [rows]="5"/>
+          <app-table-skeleton [columns]="invoiceColumns" [rows]="5" />
         } @else if (s.error() && !s.data()) {
           <app-error-state [message]="s.error()!" (retry)="s.reload()" />
         } @else if (s.data(); as page) {
           @if (page.total === 0) {
-            <app-empty-state icon="@tui.file-text" heading="No invoices yet"
-                             message="Invoices for this customer will appear here." />
+            <app-empty-state
+              icon="@tui.file-text"
+              heading="No invoices yet"
+              message="Invoices for this showroom will appear here."
+            />
           } @else {
             <app-data-table
               [class.refreshing]="s.loading()"
@@ -112,9 +121,7 @@
             />
           }
         }
-
       }
     }
-
   }
 </div>

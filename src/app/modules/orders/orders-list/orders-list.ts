@@ -1,26 +1,26 @@
 import { Component, inject, signal } from '@angular/core';
+import { FormControl } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { TuiStringHandler } from '@taiga-ui/cdk';
-import { ORDER_STATUSES } from '@shared/data/labels';
-import { DataTable } from '@shared/components/data-table/data-table';
-import { FilterBar } from '@shared/components/filter-bar/filter-bar';
-import { PageHeader } from '@shared/components/page-header/page-header';
-import { UI } from '@shared/ui';
 import { TuiDialogService } from '@taiga-ui/core';
-import { AlertService } from '@core/services/alert.service';
-import { listState } from '@shared/data/list-state';
-import { OrdersService } from '../data/orders.service';
-import { OrderQuery, OrderStatus } from '../data/models';
-import { CustomersService } from '../../customers/data/customers.service';
-import { EmptyState } from '@shared/components/empty-state/empty-state';
-import { ErrorState } from '@shared/components/error-state/error-state';
-import { TableSkeleton } from '@shared/ui/skeleton/table-skeleton';
 import { TUI_CONFIRM } from '@taiga-ui/kit';
 import { filter, map, switchMap } from 'rxjs';
+import { ORDER_STATUSES } from '@shared/data/labels';
+import { DataTable } from '@shared/components/data-table/data-table';
+import { EmptyState } from '@shared/components/empty-state/empty-state';
+import { ErrorState } from '@shared/components/error-state/error-state';
+import { FilterBar } from '@shared/components/filter-bar/filter-bar';
+import { PageHeader } from '@shared/components/page-header/page-header';
+import { listState } from '@shared/data/list-state';
+import { TableSkeleton } from '@shared/ui/skeleton/table-skeleton';
+import { UI } from '@shared/ui';
+import { AlertService } from '@core/services/alert.service';
 import { toApiErrorResponse } from '@core/utils/api-error.util';
-import { Customer } from '../../customers/data/model';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { FormControl } from '@angular/forms';
 import { Column } from '../../models';
+import { Showroom } from '../../showrooms/data/models';
+import { ShowroomsService } from '../../showrooms/data/showrooms.service';
+import { OrderQuery, OrderStatus } from '../data/models';
+import { OrdersService } from '../data/orders.service';
 
 @Component({
   selector: 'app-orders-list',
@@ -29,7 +29,7 @@ import { Column } from '../../models';
     <div class="page">
       <app-page-header
         heading="Sales orders"
-        subtitle="Customer orders and fulfilment status"
+        subtitle="Showroom orders and fulfilment status"
         [breadcrumbs]="[{ label: 'Sales' }, { label: 'Orders' }]"
       >
         <a tuiButton size="m" iconStart="@tui.plus" routerLink="new">New order</a>
@@ -44,8 +44,8 @@ import { Column } from '../../models';
           <tui-data-list-wrapper *tuiDropdown [items]="statuses" />
         </tui-textfield>
         <tui-textfield tuiChevron tuiTextfieldSize="m" [stringify]="stringify">
-          <input tuiSelect placeholder="All customers" [formControl]="customerControl" />
-          <tui-data-list-wrapper *tuiDropdown [items]="customers()" />
+          <input tuiSelect placeholder="All showrooms" [formControl]="showroomControl" />
+          <tui-data-list-wrapper *tuiDropdown [items]="showrooms()" />
         </tui-textfield>
       </app-filter-bar>
       @let s = orders;
@@ -65,7 +65,7 @@ import { Column } from '../../models';
           @if (query().search) {
             <app-empty-state
               icon="@tui.search-x"
-              heading="No matching products"
+              heading="No matching orders"
               [message]="'Nothing matches “' + query().search + '”.'"
             >
               <button
@@ -80,11 +80,11 @@ import { Column } from '../../models';
             </app-empty-state>
           } @else {
             <app-empty-state
-              icon="@tui.contact"
-              heading="No products yet"
-              message="Create your first product."
+              icon="@tui.receipt"
+              heading="No orders yet"
+              message="Create your first order."
             >
-              <a tuiButton size="s" iconStart="@tui.plus" routerLink="new">New product</a>
+              <a tuiButton size="s" iconStart="@tui.plus" routerLink="new">New order</a>
             </app-empty-state>
           }
         } @else {
@@ -106,7 +106,7 @@ import { Column } from '../../models';
 })
 export class OrdersList {
   private readonly service = inject(OrdersService);
-  private readonly customerService = inject(CustomersService);
+  private readonly showroomService = inject(ShowroomsService);
   private readonly dialogs = inject(TuiDialogService);
   private readonly alert = inject(AlertService);
 
@@ -117,14 +117,15 @@ export class OrdersList {
 
   protected readonly orders = listState(this.query, (q) => this.service.list(q));
   protected readonly statuses = ORDER_STATUSES;
-  protected readonly customers = toSignal(this.customerService.list().pipe(map((r) => r.items)), {
-    initialValue: [],
-  });
-  customerControl = new FormControl<Customer | null>(null);
+  protected readonly showrooms = toSignal(
+    this.showroomService.list({ page: 1, pageSize: 100 }).pipe(map((r) => r.items)),
+    { initialValue: [] as Showroom[] },
+  );
+  showroomControl = new FormControl<Showroom | null>(null);
   statusControl = new FormControl<OrderStatus | null>(null);
   protected readonly columns: Column[] = [
     { key: 'id', label: 'Order #', type: 'strong' },
-    { key: 'customerName', label: 'Customer' },
+    { key: 'showroomName', label: 'Showroom' },
     { key: 'orderDate', label: 'Date' },
     { key: 'paymentMethod', label: 'Payment' },
     { key: 'status', label: 'Status', type: 'badge' },
@@ -132,8 +133,8 @@ export class OrdersList {
   ];
 
   constructor() {
-    this.customerControl.valueChanges.subscribe((value) => {
-      this.changeCustomer(value);
+    this.showroomControl.valueChanges.subscribe((value) => {
+      this.changeShowroom(value);
     });
 
     this.statusControl.valueChanges.subscribe((value) => {
@@ -145,8 +146,8 @@ export class OrdersList {
     this.query.update((q) => ({ ...q, search: search || undefined, page: 1 }));
   }
 
-  protected changeCustomer(c: Customer | null): void {
-    this.query.update((q) => ({ ...q, customerId: c?.id || undefined, page: 1 }));
+  protected changeShowroom(showroom: Showroom | null): void {
+    this.query.update((q) => ({ ...q, showroomId: showroom?.id || undefined, page: 1 }));
   }
 
   protected changeStatus(status: OrderStatus | null): void {
@@ -170,13 +171,13 @@ export class OrdersList {
       )
       .subscribe({
         next: () => {
-          this.alert.success('order deleted.');
+          this.alert.success('Order deleted.');
           this.orders.reload();
         },
         error: (e) => this.alert.error(toApiErrorResponse(e).message),
       });
   }
 
-  protected readonly stringify: TuiStringHandler<Customer> = (cat: Customer) =>
-    this.customers().find((item) => item.id === cat.id)?.name ?? '';
+  protected readonly stringify: TuiStringHandler<Showroom> = (showroom: Showroom) =>
+    this.showrooms().find((item) => item.id === showroom.id)?.name ?? '';
 }

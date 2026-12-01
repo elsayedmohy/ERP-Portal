@@ -35,6 +35,7 @@ export interface ProblemDetails {
   readonly code?: string;
   readonly correlationId?: string;
   readonly traceId?: string;
+  readonly extensions?: Readonly<Record<string, unknown>>;
 }
 
 export interface ApiError {
@@ -52,6 +53,7 @@ export interface ApiErrorResponse {
   readonly correlationId?: string;
   readonly retryAfterSeconds?: number | null;
   readonly errors?: ApiError[];
+  readonly extensions?: Readonly<Record<string, unknown>>;
 }
 
 export interface TokensResponse {

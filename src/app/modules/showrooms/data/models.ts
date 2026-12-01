@@ -1,9 +1,9 @@
 import { PageQuery } from '../../models';
 
-export interface Customer {
+export interface Showroom {
   id: string;
   name: string;
-  email: string;
+  email: string | null;
   phoneNumber: string;
   address: string;
   city: string;
@@ -11,9 +11,9 @@ export interface Customer {
   taxId: string;
 }
 
-export interface CustomerRequest {
+export interface ShowroomRequest {
   name: string;
-  email: string;
+  email: string | null;
   phoneNumber: string;
   address: string;
   city: string;
@@ -21,5 +21,4 @@ export interface CustomerRequest {
   taxId: string;
 }
 
-export type CustomerQuery = PageQuery;
-
+export type ShowroomQuery = PageQuery;

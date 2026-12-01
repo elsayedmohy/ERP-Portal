@@ -79,7 +79,10 @@
         [pageSize]="page.pageSize"
         [total]="page.total"
         [actions]="['edit','delete']"
+        [extraActions]="extraActions"
+        [customActions]="customActions"
         (deleteRow)="onDelete($event)"
+        (customAction)="onCustomAction($event)"
         (pageChange)="onPage($event)"
         baseRoute="/users"
       />

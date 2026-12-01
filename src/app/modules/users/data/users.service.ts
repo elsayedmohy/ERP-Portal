@@ -1,8 +1,15 @@
-import { inject, Injectable, Service } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from '@core/http/api.service';
 import { PagedResult } from '../../models';
-import { UpdateUserRequest, UserQuery, UserRequest, UserResponse } from './models';
+import {
+  UpdateUserRequest,
+  UserQuery,
+  UserRequest,
+  UserResponse,
+  UserWarehousesRequest,
+  UserWarehousesResponse,
+} from './models';
 
 @Service()
 export class UsersService {
@@ -31,5 +38,12 @@ export class UsersService {
   logoutAll(id: string): Observable<void> {
     return this.api.post<void>(`users/${id}/logout-all`);
   }
-}
 
+  getWarehouses(id: string): Observable<UserWarehousesResponse> {
+    return this.api.get<UserWarehousesResponse>(`users/${id}/warehouses`);
+  }
+
+  setWarehouses(id: string, payload: UserWarehousesRequest): Observable<UserWarehousesResponse> {
+    return this.api.put<UserWarehousesResponse>(`users/${id}/warehouses`, payload);
+  }
+}

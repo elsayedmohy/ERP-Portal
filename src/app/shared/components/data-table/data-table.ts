@@ -15,6 +15,12 @@ export interface ExtraAction {
   path: string;
 }
 
+export interface CustomAction {
+  id: string;
+  icon: string;
+  label: string;
+}
+
 @Component({
   selector: 'app-data-table',
   imports: [...UI, DecimalPipe, StatusBadge, EmptyState],
@@ -27,12 +33,14 @@ export class DataTable {
   readonly baseRoute = input('');
   readonly actions = input<RowAction[]>(['view', 'edit', 'delete']);
   readonly extraActions = input<ExtraAction[]>([]);
+  readonly customActions = input<CustomAction[]>([]);
   readonly selectable = input(false);
   readonly deleteMessage = input('This record will be permanently removed.');
 
   protected readonly size = signal(10);
   readonly deleteRow = output<string>();
   readonly editRow = output<string>();
+  readonly customAction = output<{ action: string; id: string }>();
 
   readonly page = input(1);
   readonly pageSize = input(20);

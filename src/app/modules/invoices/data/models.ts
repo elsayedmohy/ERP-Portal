@@ -3,20 +3,20 @@ import type { InvoiceStatus } from '@shared/data/labels';
 
 export interface InvoiceQuery extends PageQuery {
   status?: InvoiceStatus | null;
-  customerId?: string | null;
+  showroomId?: string | null;
   from?: string | null;
   to?: string | null;
 }
 
 export interface CreateInvoiceRequest {
-  customerId: string;
+  showroomId: string;
   invoiceDate?: string | null;
   dueDate?: string | null;
   lines: InvoiceLineRequest[];
 }
 
 export interface UpdateInvoiceRequest {
-  customerId: string;
+  showroomId: string;
   invoiceDate: string;
   dueDate: string;
   lines: InvoiceLineRequest[];
@@ -45,8 +45,8 @@ export interface InvoiceLineResponse {
 export interface InvoiceDetailsResponse {
   id: string;
   orderId: string | null;
-  customerId: string;
-  customerName: string;
+  showroomId: string;
+  showroomName: string;
   invoiceDate: string;
   dueDate: string;
   status: InvoiceStatus;
@@ -61,7 +61,7 @@ export interface InvoiceDetailsResponse {
 export interface Invoice {
   id: string;
   orderId: string | null;
-  customerId: string;
+  showroomId: string;
   invoiceDate: string;
   dueDate: string;
   status: InvoiceStatus;

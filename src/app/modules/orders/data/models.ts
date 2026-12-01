@@ -3,15 +3,15 @@ import type { OrderStatus } from '@shared/data/labels';
 
 export interface OrderQuery extends PageQuery {
   status?: OrderStatus | null;
-  customerId?: string | null;
+  showroomId?: string | null;
   from?: string | null;
   to?: string | null;
 }
 
 export interface Order {
   id: string;
-  customerId: string;
-  customerName: string;
+  showroomId: string;
+  showroomName: string;
   orderDate: string;
   status: OrderStatus;
   paymentMethod: PaymentMethod;
@@ -21,9 +21,9 @@ export interface Order {
 
 export interface OrderDetails {
   id: string;
-  customerId: string;
-  invoiceId: string;
-  customerName: string;
+  showroomId: string;
+  invoiceId: string | null;
+  showroomName: string;
   orderDate: string;
   status: OrderStatus;
   paymentMethod: PaymentMethod;
@@ -33,7 +33,7 @@ export interface OrderDetails {
 }
 
 export interface CreateOrderRequest {
-  customerId: string;
+  showroomId: string;
   paymentMethod: PaymentMethod;
   shippingAddress: string;
   lines: OrderLineRequest[];
@@ -46,7 +46,7 @@ export interface UpdateOrderRequest {
 }
 
 export interface UpdateOrderStatusRequest {
-  status: string ;
+  status: string;
 }
 
 export interface OrderLineRequest {

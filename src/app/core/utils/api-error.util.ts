@@ -33,6 +33,7 @@ export function toApiErrorResponse(errorResponse: unknown): ApiErrorResponse {
         correlationId: body.correlationId ?? body.traceId ?? correlationId,
         retryAfterSeconds,
         errors,
+        extensions: readExtensions(body),
       };
     }
 
@@ -138,6 +139,25 @@ function isProblemDetails(body: unknown): body is ProblemDetails {
     'errors' in candidate ||
     'code' in candidate
   );
+}
+
+const PROBLEM_KEYS = new Set([
+  'type',
+  'title',
+  'status',
+  'detail',
+  'instance',
+  'errors',
+  'code',
+  'correlationId',
+  'traceId',
+]);
+
+function readExtensions(body: ProblemDetails): Readonly<Record<string, unknown>> | undefined {
+  const entries = Object.entries(body as Record<string, unknown>).filter(
+    ([key]) => !PROBLEM_KEYS.has(key),
+  );
+  return entries.length ? Object.fromEntries(entries) : undefined;
 }
 
 function toFieldErrors(errors: Record<string, string[]> | undefined): ApiError[] | undefined {

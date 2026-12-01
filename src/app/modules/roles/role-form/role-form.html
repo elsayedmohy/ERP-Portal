@@ -1,12 +1,25 @@
 <div class="page">
   <app-page-header
-    [heading]="state.isEdit() ? 'Edit role' : 'New role'"
-    [breadcrumbs]="[{ label: 'Administration' }, { label: 'Roles', link: '/roles' },
-                    { label: state.isEdit() ? 'Edit' : 'New' }]"
+    [heading]="isAdmin() ? 'Admin role' : state.isEdit() ? 'Edit role' : 'New role'"
+    [breadcrumbs]="[
+      { label: 'Administration' },
+      { label: 'Roles', link: '/roles' },
+      { label: isAdmin() ? 'Admin' : state.isEdit() ? 'Edit' : 'New' },
+    ]"
   />
 
-  @if (state.loadError()) {
-    <app-error-state heading="Couldn't load role" [message]="state.loadError()!" [retryable]="false" />
+  @if (isAdmin()) {
+    <app-error-state
+      heading="Admin role is protected"
+      message="Admin permissions are managed by the application and cannot be edited."
+      [retryable]="false"
+    >
+      <a tuiButton size="s" appearance="secondary" routerLink="/roles">Back to roles</a>
+    </app-error-state>
+  } @else if (state.loadError()) {
+    <app-error-state heading="Couldn't load role" [message]="state.loadError()!" [retryable]="false">
+      <a tuiButton size="s" appearance="secondary" routerLink="/roles">Back to roles</a>
+    </app-error-state>
   } @else if (state.loading()) {
     <page-loader />
   } @else {
@@ -18,8 +31,17 @@
       <div class="field">
         <tui-textfield>
           <label tuiLabel>Role name</label>
-          <input tuiInput formControlName="name" placeholder="Inventory manager" maxlength="50" />
+          <input
+            tuiInput
+            formControlName="name"
+            placeholder="Inventory manager"
+            maxlength="50"
+            [readonly]="isSystem()"
+          />
         </tui-textfield>
+        @if (isSystem()) {
+          <small class="muted">System roles cannot be renamed.</small>
+        }
         <app-field-error [control]="form.controls.name" />
       </div>
 
@@ -57,7 +79,7 @@
       </div>
 
       <footer>
-        <a tuiButton appearance="secondary" size="m" routerLink="/users/roles">Cancel</a>
+        <a tuiButton appearance="secondary" size="m" routerLink="/roles">Cancel</a>
         <button tuiButton size="m" type="submit" [disabled]="state.saving()">
           {{ state.saving() ? 'Saving…' : state.isEdit() ? 'Update' : 'Save' }}
         </button>

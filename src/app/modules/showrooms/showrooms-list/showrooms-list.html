@@ -1,0 +1,106 @@
+<div class="page">
+  <app-page-header
+    heading="Showrooms"
+    subtitle="Selling locations and their billing details"
+    [breadcrumbs]="[{ label: 'Sales' }, { label: 'Showrooms' }]"
+  >
+    <a
+      *hasPermission="'showrooms.write'"
+      tuiButton
+      size="m"
+      iconStart="@tui.plus"
+      routerLink="new"
+      >New showroom</a
+    >
+  </app-page-header>
+
+  <app-filter-bar
+    placeholder="Search by name, email or phone"
+    [value]="query().search ?? ''"
+    (search)="onSearch($event)"
+  >
+    <tui-textfield tuiChevron tuiTextfieldSize="m" [stringify]="sortStringify">
+      <input tuiSelect placeholder="Sort by" [formControl]="sortControl" />
+      <tui-data-list *tuiDropdown>
+        @for (option of sortOptions; track option.value) {
+          <button tuiOption type="button" [value]="option.value">
+            {{ option.label }}
+          </button>
+        }
+      </tui-data-list>
+    </tui-textfield>
+    <button
+      tuiButton
+      appearance="secondary"
+      size="m"
+      type="button"
+      [iconStart]="sortDir() === 'asc' ? '@tui.arrow-up-narrow-wide' : '@tui.arrow-down-wide-narrow'"
+      (click)="toggleSortDir()"
+    >
+      {{ sortDir() === 'asc' ? 'Ascending' : 'Descending' }}
+    </button>
+  </app-filter-bar>
+
+  @let s = showrooms;
+
+  @if (s.initialLoading()) {
+    <app-table-skeleton [columns]="columns" [rows]="query().pageSize" />
+  } @else if (s.error() && !s.data()) {
+    <app-error-state [message]="s.error()!" (retry)="s.reload()" />
+  } @else if (s.data(); as page) {
+    @if (s.error()) {
+      <div tuiNotification appearance="negative" size="m" class="inline-error">
+        {{ s.error() }}
+        <button tuiLink type="button" (click)="s.reload()">Retry</button>
+      </div>
+    }
+
+    @if (page.total === 0) {
+      @if (query().search) {
+        <app-empty-state
+          icon="@tui.search-x"
+          heading="No matching showrooms"
+          [message]="'Nothing matches “' + query().search + '”.'"
+        >
+          <button
+            tuiButton
+            type="button"
+            size="s"
+            appearance="secondary"
+            (click)="onSearch('')"
+          >
+            Clear search
+          </button>
+        </app-empty-state>
+      } @else {
+        <app-empty-state
+          icon="@tui.building-2"
+          heading="No showrooms yet"
+          message="Create your first showroom to start taking orders."
+        >
+          <a
+            *hasPermission="'showrooms.write'"
+            tuiButton
+            size="s"
+            iconStart="@tui.plus"
+            routerLink="new"
+            >New showroom</a
+          >
+        </app-empty-state>
+      }
+    } @else {
+      <app-data-table
+        [class.refreshing]="s.loading()"
+        [columns]="columns"
+        [rows]="page.items"
+        [page]="page.page"
+        [pageSize]="page.pageSize"
+        [total]="page.total"
+        [actions]="['view', 'edit', 'delete']"
+        (deleteRow)="onDelete($event)"
+        (pageChange)="onPage($event)"
+        baseRoute="/showrooms"
+      />
+    }
+  }
+</div>

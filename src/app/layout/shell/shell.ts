@@ -27,7 +27,7 @@ const NAV: readonly NavGroup[] = [
     label: 'Sales',
     icon: '@tui.shopping-cart',
     items: [
-      { label: 'Customers', icon: '@tui.contact', link: '/customers', permission: P.showroomsRead },
+      { label: 'Showrooms', icon: '@tui.building-2', link: '/showrooms', permission: P.showroomsRead },
       { label: 'Orders', icon: '@tui.receipt', link: '/orders', permission: P.ordersRead },
     ],
   },
