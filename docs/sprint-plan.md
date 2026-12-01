@@ -184,16 +184,16 @@ cannot edit employees.
 
 **Backlog**
 
-- [ ] **INV-01** Warehouses list/create/edit.
-- [ ] **INV-02** Warehouse stock with quantity/reserved/available/reorder and
+- [x] **INV-01** Warehouses list/create/edit.
+- [x] **INV-02** Warehouse stock with quantity/reserved/available/reorder and
       `lowStock` filter.
-- [ ] **INV-03** Adjust stock (`delta` + reason) with `products.adjust-stock`.
-- [ ] **INV-04** Movement ledger with filters (`productId`, `type`, `referenceId`,
+- [x] **INV-03** Adjust stock (`delta` + reason) with `products.adjust-stock`.
+- [x] **INV-04** Movement ledger with filters (`productId`, `type`, `referenceId`,
       `from`, `to`) and running `balanceAfter`.
-- [ ] **INV-05…08** Transfers: create, receive, cancel, list/detail with status filter.
-- [ ] **INV-09** Low stock list with `shortage`, warehouse filter.
-- [ ] **INV-10** Reconciliation screen (balance vs ledger, reserved vs open orders).
-- [ ] Remove `MOCK_PRODUCTS` from the stock adjustment screen.
+- [x] **INV-05…08** Transfers: create, receive, cancel, list/detail with status filter.
+- [x] **INV-09** Low stock list with `shortage`, warehouse filter.
+- [x] **INV-10** Reconciliation screen (balance vs ledger, reserved vs open orders).
+- [x] Remove `MOCK_PRODUCTS` from the stock adjustment screen.
 
 **Exit demo:** adjust +10 and −3 with reasons; receive a transfer; cancel another and
 see stock return; low-stock and reconciliation views render real data. No screen writes
