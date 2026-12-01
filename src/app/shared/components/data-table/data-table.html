@@ -13,7 +13,7 @@
           {{ col.label }}
         </th>
       }
-      @if (actions().length || extraActions().length) {
+      @if (actions().length || extraActions().length || customActions().length) {
         <th tuiTh class="actions-col"></th>
       }
     </tr>
@@ -81,10 +81,23 @@
               }
             </td>
           }
-          @if (actions().length || extraActions().length) {
+          @if (actions().length || extraActions().length || customActions().length) {
             @let id = prop(row, 'id');
             <td tuiTd class="actions-col">
               <div class="row-actions">
+                @for (custom of customActions(); track custom.id) {
+                  <button
+                    tuiIconButton
+                    appearance="flat-grayscale"
+                    size="xs"
+                    [iconStart]="custom.icon"
+                    [tuiHint]="custom.label"
+                    type="button"
+                    (click)="customAction.emit({ action: custom.id, id })"
+                  >
+                    {{ custom.label }}
+                  </button>
+                }
                 @for (extra of extraActions(); track extra.path) {
                   <a
                     tuiIconButton

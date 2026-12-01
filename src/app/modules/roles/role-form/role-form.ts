@@ -7,13 +7,12 @@ import { Router } from '@angular/router';
 import { AlertService } from '@core/services/alert.service';
 import { minItems, requiredText } from '@shared/forms/form-utils';
 import { entityForm } from '@shared/forms/entity-form';
-import { PermissionGroup, RoleResponse } from '../data/models';
+import { PermissionGroup, RoleResponse, isAdminRole, isSystemRole } from '../data/models';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import { PageLoader } from '@shared/components/page-loader/page-loader';
 import { FieldError } from '@shared/forms/field-error';
 import { toSignal } from '@angular/core/rxjs-interop';
-
-
+import { catchError, of } from 'rxjs';
 
 @Component({
   selector: 'app-role-form',
@@ -50,9 +49,13 @@ export class RoleForm {
 
   readonly id = input<string>();
 
-  private readonly allPermissions = toSignal(this.service.permissions(), {
-    initialValue: [] as string[],
-  });
+  protected readonly isAdmin = computed(() => isAdminRole(this.id()));
+  protected readonly isSystem = computed(() => isSystemRole(this.id()));
+
+  private readonly allPermissions = toSignal(
+    this.service.permissions().pipe(catchError(() => of([] as string[]))),
+    { initialValue: [] as string[] },
+  );
 
   protected readonly groups = computed<PermissionGroup[]>(() => {
     const map = new Map<string, string[]>();
@@ -98,7 +101,6 @@ export class RoleForm {
   }
 
   protected toggle(code: string, checked: boolean): void {
-    console.log(code, checked);
     this.set(checked ? [...this.selected, code] : this.selected.filter((c) => c !== code));
   }
 

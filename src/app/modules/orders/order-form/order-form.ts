@@ -12,7 +12,7 @@ import { entityForm } from '@shared/forms/entity-form';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { OrdersService } from '../data/orders.service';
-import { CustomersService } from '../../customers/data/customers.service';
+import { ShowroomsService } from '../../showrooms/data/showrooms.service';
 import { Column, PaymentMethod } from '../../models';
 import { OrderLine } from '../data/models';
 import { ErrorState } from '@shared/components/error-state/error-state';
@@ -29,7 +29,7 @@ import { ProductPickerDialogComponent } from '../product-dialog/product-picker-d
 })
 export class OrderForm {
   private readonly service = inject(OrdersService);
-  private readonly customersService = inject(CustomersService);
+  private readonly showroomsService = inject(ShowroomsService);
   private readonly productsService = inject(ProductsService);
   private readonly router = inject(Router);
   private readonly alert = inject(AlertService);
@@ -52,7 +52,7 @@ export class OrderForm {
   }
 
   protected readonly form = new FormGroup({
-    customerId: requiredText(200),
+    showroomId: requiredText(200),
     orderDate: requiredText(200),
     paymentMethod: new FormControl<PaymentMethod>('Cash', {
       nonNullable: true,
@@ -72,9 +72,10 @@ export class OrderForm {
       void this.router.navigate(['/orders', id ?? saved.id]);
     },
   });
-  protected readonly customers = toSignal(this.customersService.list().pipe(map((r) => r.items)), {
-    initialValue: [],
-  });
+  protected readonly showrooms = toSignal(
+    this.showroomsService.list({ page: 1, pageSize: 100 }).pipe(map((r) => r.items)),
+    { initialValue: [] },
+  );
   protected readonly products = toSignal(
     this.productsService.list(null).pipe(map((r) => r.items)),
     {
@@ -83,6 +84,6 @@ export class OrderForm {
   );
 
   protected readonly stringify: TuiStringHandler<string> = (id: string) =>
-    this.customers().find((item) => item.id === id)?.name ?? '';
+    this.showrooms().find((item) => item.id === id)?.name ?? '';
   protected readonly paymentMethods = PAYMENT_METHODS;
 }

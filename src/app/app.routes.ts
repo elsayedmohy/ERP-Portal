@@ -47,9 +47,9 @@ export const routes: Routes = [
         loadChildren: () => import('./modules/roles/roles.routes'),
       },
       {
-        path: 'customers',
+        path: 'showrooms',
         canActivate: [permissionGuard(P.showroomsRead)],
-        loadChildren: () => import('./modules/customers/customers.routes'),
+        loadChildren: () => import('./modules/showrooms/showrooms.routes'),
       },
       {
         path: 'products',

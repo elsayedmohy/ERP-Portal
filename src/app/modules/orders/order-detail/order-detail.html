@@ -6,7 +6,7 @@
     @let step = ORDER_STATUSES.indexOf(order.status);
     <app-page-header
       [heading]="'Order #' + order.id"
-      [subtitle]="order.customerName + ' · ' + order.orderDate"
+      [subtitle]="order.showroomName + ' · ' + order.orderDate"
       [breadcrumbs]="[
       { label: 'Sales' },
       { label: 'Orders', link: '/orders' },
@@ -81,9 +81,9 @@
           <dd>
             <app-status-badge [status]="order.status" />
           </dd>
-          <dt>Customer</dt>
+          <dt>Showroom</dt>
           <dd>
-            <a tuiLink [routerLink]="['/customers',order.customerId ]">{{ order.customerName }}</a>
+            <a tuiLink [routerLink]="['/showrooms', order.showroomId]">{{ order.showroomName }}</a>
           </dd>
           <dt>Payment</dt>
           <dd>{{ order.paymentMethod }}</dd>

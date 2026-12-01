@@ -1,33 +1,21 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import {
-  AbstractControl,
-  FormControl,
-  FormGroup,
-  ValidationErrors,
-  Validators,
-} from '@angular/forms';
+import { Component, computed, inject, input } from '@angular/core';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { TuiError } from '@taiga-ui/core';
-import { catchError, EMPTY, filter, finalize, switchMap, tap } from 'rxjs';
 import { AlertService } from '@core/services/alert.service';
-import { toApiErrorResponse } from '@core/utils/api-error.util';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { PageLoader } from '@shared/components/page-loader/page-loader';
-import { UI } from '@shared/ui';
-import { CustomersService } from '../data/customers.service';
-import { CustomerRequest } from '../data/model';
-import { requiredText } from '@shared/forms/form-utils';
-import { entityForm } from '@shared/forms/entity-form';
 import { FieldError } from '@shared/forms/field-error';
-
-
+import { entityForm } from '@shared/forms/entity-form';
+import { requiredText } from '@shared/forms/form-utils';
+import { UI } from '@shared/ui';
+import { Showroom, ShowroomRequest } from '../data/models';
+import { ShowroomsService } from '../data/showrooms.service';
 
 @Component({
-  selector: 'app-customer-form',
+  selector: 'app-showroom-form',
   imports: [...UI, PageHeader, PageLoader, ErrorState, FieldError],
-  templateUrl: './customer-form.html',
+  templateUrl: './showroom-form.html',
   styles: `
     .field {
       display: flex;
@@ -39,29 +27,29 @@ import { FieldError } from '@shared/forms/field-error';
     }
   `,
 })
-export class CustomerForm {
-  private readonly service = inject(CustomersService);
+export class ShowroomForm {
+  private readonly service = inject(ShowroomsService);
   private readonly router = inject(Router);
   private readonly alert = inject(AlertService);
 
   readonly id = input<string>();
-  protected readonly isEdit = computed(() => !!this.id());
-
-  protected readonly loading = signal(false);
-  protected readonly loadError = signal<string | null>(null);
-  protected readonly saving = signal(false);
-  protected readonly formError = signal<string | null>(null);
 
   protected readonly fields: {
-    key: keyof CustomerRequest;
+    key: keyof ShowroomRequest;
     label: string;
     placeholder: string;
     type?: string;
     max: number;
     wide?: boolean;
   }[] = [
-    { key: 'name', label: 'Name', placeholder: 'Acme Corp', max: 200 },
-    { key: 'email', label: 'Email', placeholder: 'info@acme.com', type: 'email', max: 256 },
+    { key: 'name', label: 'Name', placeholder: 'Acme Showroom', max: 200 },
+    {
+      key: 'email',
+      label: 'Email (optional)',
+      placeholder: 'info@acme.com',
+      type: 'email',
+      max: 256,
+    },
     { key: 'phoneNumber', label: 'Phone', placeholder: '01012345678', type: 'tel', max: 20 },
     { key: 'taxId', label: 'Tax ID', placeholder: '123-456-789', max: 50 },
     { key: 'address', label: 'Address', placeholder: '12 Tahrir St', max: 300, wide: true },
@@ -71,7 +59,7 @@ export class CustomerForm {
 
   protected readonly form = new FormGroup({
     name: requiredText(200),
-    email: requiredText(256, Validators.email),
+    email: new FormControl<string | null>(null, { validators: [Validators.email] }),
     phoneNumber: requiredText(20, Validators.pattern(/^\+?[0-9\s-]{7,20}$/)),
     taxId: requiredText(50),
     address: requiredText(300),
@@ -83,11 +71,29 @@ export class CustomerForm {
     form: this.form,
     id: this.id,
     load: (id) => this.service.getById(id),
-    create: (p) => this.service.create(p),
-    update: (id, p) => this.service.update(id, p),
+    toFormValue: (showroom: Showroom) => ({
+      name: showroom.name,
+      email: showroom.email,
+      phoneNumber: showroom.phoneNumber,
+      taxId: showroom.taxId,
+      address: showroom.address,
+      city: showroom.city,
+      country: showroom.country,
+    }),
+    toPayload: (value): ShowroomRequest => ({
+      name: value.name.trim(),
+      email: value.email?.trim() || null,
+      phoneNumber: value.phoneNumber.trim(),
+      taxId: value.taxId.trim(),
+      address: value.address.trim(),
+      city: value.city.trim(),
+      country: value.country.trim(),
+    }),
+    create: (payload) => this.service.create(payload),
+    update: (id, payload) => this.service.update(id, payload),
     onSaved: (saved, { id, created }) => {
-      this.alert.success(created ? 'Customer created.' : 'Customer updated.');
-      void this.router.navigate(['/customers', id ?? saved.id]);
+      this.alert.success(created ? 'Showroom created.' : 'Showroom updated.');
+      void this.router.navigate(['/showrooms', id ?? saved.id]);
     },
   });
 }

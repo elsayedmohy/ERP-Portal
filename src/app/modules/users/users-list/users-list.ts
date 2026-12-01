@@ -1,5 +1,4 @@
 import { Component, inject, signal } from '@angular/core';
-import { ROLE_NAMES } from '@mock/mock-data';
 import { FilterBar } from '@shared/components/filter-bar/filter-bar';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { UI } from '@shared/ui';
@@ -12,13 +11,14 @@ import { listState } from '@shared/data/list-state';
 import { UsersService } from '../data/users.service';
 import { UserQuery, UserResponse } from '../data/models';
 import { TUI_CONFIRM } from '@taiga-ui/kit';
-import { filter, map, switchMap } from 'rxjs';
+import { catchError, filter, map, of, switchMap } from 'rxjs';
 import { toApiErrorResponse } from '@core/utils/api-error.util';
-import { RolesService } from '../../roles/data/roles.service';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Column } from '../../models';
 import { DataTable } from '@shared/components/data-table/data-table';
 import { HasPermissionDirective } from '@shared/directives/has-permission.directive';
+import { ShowroomsService } from '../../showrooms/data/showrooms.service';
+import { Showroom } from '../../showrooms/data/models';
 
 @Component({
   selector: 'app-users-list',
@@ -36,19 +36,29 @@ import { HasPermissionDirective } from '@shared/directives/has-permission.direct
 })
 export class UsersList {
   private readonly service = inject(UsersService);
-  private readonly roleService = inject(RolesService);
+  private readonly showroomService = inject(ShowroomsService);
   private readonly dialogs = inject(TuiDialogService);
   private readonly alert = inject(AlertService);
 
   protected readonly query = signal<UserQuery>({ page: 1, pageSize: 20 });
   protected readonly users = listState(this.query, (q) => this.service.list(q));
-  protected readonly roles = toSignal(this.roleService.list().pipe(map((r) => r.items)), {
-    initialValue: [],
-  });
-  protected role: string | null = null;
+  protected readonly showrooms = toSignal(
+    this.showroomService.list({ page: 1, pageSize: 100 }).pipe(
+      map((r) => r.items),
+      catchError(() => of([] as Showroom[])),
+    ),
+    { initialValue: [] as Showroom[] },
+  );
+  protected readonly extraActions = [
+    { icon: '@tui.package', label: 'Warehouse access', path: 'warehouses' },
+  ];
+  protected readonly customActions = [
+    { id: 'logout', icon: '@tui.log-out', label: 'Force logout' },
+  ];
   protected readonly columns: Column<UserResponse>[] = [
     { key: 'name', label: 'Name', type: 'person', value: (u) => `${u.firstName} ${u.lastName}` },
     { key: 'role', label: 'Role', value: (u) => u.role.name },
+    { key: 'showroom', label: 'Showroom', value: (u) => this.showroomName(u.showroomId) },
     { key: 'email', label: 'Email' },
   ];
 
@@ -58,6 +68,12 @@ export class UsersList {
 
   protected onPage(e: { page: number; pageSize: number }): void {
     this.query.update((q) => ({ ...q, ...e }));
+  }
+
+  protected onCustomAction(event: { action: string; id: string }): void {
+    if (event.action === 'logout') {
+      this.forceLogout(event.id);
+    }
   }
 
   protected onDelete(id: string): void {
@@ -76,6 +92,34 @@ export class UsersList {
           this.alert.success('User deleted.');
           this.users.reload();
         },
+        error: (e) => this.alert.error(toApiErrorResponse(e).message),
+      });
+  }
+
+  private showroomName(id: string | null): string {
+    if (!id) {
+      return '—';
+    }
+    return this.showrooms().find((showroom) => showroom.id === id)?.name ?? '—';
+  }
+
+  private forceLogout(id: string): void {
+    this.dialogs
+      .open<boolean>(TUI_CONFIRM, {
+        label: 'Sign out everywhere ?',
+        size: 's',
+        data: {
+          content: 'Every active session for this user will be revoked.',
+          yes: 'Sign out',
+          no: 'Cancel',
+        },
+      })
+      .pipe(
+        filter(Boolean),
+        switchMap(() => this.service.logoutAll(id)),
+      )
+      .subscribe({
+        next: () => this.alert.success('User signed out on all devices.'),
         error: (e) => this.alert.error(toApiErrorResponse(e).message),
       });
   }

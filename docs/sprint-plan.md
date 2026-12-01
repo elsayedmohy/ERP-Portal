@@ -127,17 +127,17 @@ money render as `yyyy-MM-dd` / EGP.
 
 **Backlog**
 
-- [ ] **USR-01…06** Users list (paged/search), create (password required), edit
+- [x] **USR-01…06** Users list (paged/search), create (password required), edit
       (no email/password), delete, showroom select, warehouse access
       (`GET/PUT /users/{id}/warehouses`), force logout.
-- [ ] **ROL-01…04** Roles list/detail/create/edit/delete; permission catalogue
+- [x] **ROL-01…04** Roles list/detail/create/edit/delete; permission catalogue
       (`GET /roles/permissions`) grouped as a module × action matrix; system roles
       read-only; Admin role not editable.
-- [ ] **SHW-01…05** Rename the `customers` module to `showrooms`; point the service at
+- [x] **SHW-01…05** Rename the `customers` module to `showrooms`; point the service at
       `/showrooms`; fields name/email/phone/address/city/country/taxId; search/sort;
       delete guard dialog showing `openOrders` / `unpaidInvoices` from 409
       `showroom_has_open_business`; showroom detail links to its orders/invoices.
-- [ ] Update navigation: remove "Customers", add "Showrooms".
+- [x] Update navigation: remove "Customers", add "Showrooms".
 
 **Exit demo:** an Admin creates a role with a subset of permissions, creates a
 ShowroomUser bound to a showroom, and assigns warehouses; deleting a showroom with open

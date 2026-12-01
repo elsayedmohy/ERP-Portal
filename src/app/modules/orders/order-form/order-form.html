@@ -45,13 +45,13 @@
                        [stringify]="stringify">
           <input
             tuiSelect
-            placeholder="All customers"
-            formControlName="customerId"
+            placeholder="All showrooms"
+            formControlName="showroomId"
           />
 
 
           <tui-data-list *tuiDropdown>
-            @for (item of customers(); track item) {
+            @for (item of showrooms(); track item) {
               <button
                 tuiOption
                 type="button"

@@ -1,0 +1,69 @@
+<div class="page">
+  <app-page-header
+    heading="Warehouse access"
+    [subtitle]="user() ? user()!.firstName + ' ' + user()!.lastName : ''"
+    [breadcrumbs]="[
+      { label: 'Administration' },
+      { label: 'Users', link: '/users' },
+      { label: 'Warehouse access' },
+    ]"
+  />
+
+  @if (loadError()) {
+    <app-error-state heading="Couldn't load warehouse access" [message]="loadError()!" [retryable]="false">
+      <a tuiButton size="s" appearance="secondary" routerLink="/users">Back to users</a>
+    </app-error-state>
+  } @else if (loading()) {
+    <page-loader />
+  } @else {
+    <section tuiCardLarge appearance="outline-grayscale">
+      <div tuiNotification appearance="info" size="s">
+        Users with the <code>warehouses.access-all</code> permission can access every warehouse,
+        regardless of this list.
+      </div>
+
+      @if (warehousesError()) {
+        <div tuiNotification appearance="negative" size="m">
+          Couldn't load warehouses. You need <code>warehouses.read</code> to manage this list.
+        </div>
+      } @else if (warehouses().length === 0) {
+        <app-empty-state
+          icon="@tui.package"
+          heading="No warehouses"
+          message="Create a warehouse before granting access."
+        />
+      } @else {
+        <div class="grid-2">
+          @for (warehouse of warehouses(); track warehouse.id) {
+            <label class="item">
+              <input
+                tuiCheckbox
+                type="checkbox"
+                [checked]="isSelected(warehouse.id)"
+                (change)="toggle(warehouse.id, $any($event.target).checked)"
+              />
+              <span>
+                <strong>{{ warehouse.name }}</strong>
+                <small class="muted">{{ warehouse.code }}</small>
+              </span>
+            </label>
+          }
+        </div>
+      }
+
+      <footer>
+        <a tuiButton appearance="secondary" size="m" routerLink="/users">Cancel</a>
+        <button
+          *hasPermission="'users.write'"
+          tuiButton
+          size="m"
+          type="button"
+          [disabled]="saving() || warehousesError()"
+          (click)="save()"
+        >
+          {{ saving() ? 'Saving…' : 'Save access' }}
+        </button>
+      </footer>
+    </section>
+  }
+</div>

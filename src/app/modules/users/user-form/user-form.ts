@@ -1,6 +1,5 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, effect, inject, input } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
-import { ROLE_NAMES } from '@mock/mock-data';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { UI } from '@shared/ui';
 import { requiredText, strongPassword } from '@shared/forms/form-utils';
@@ -12,14 +11,13 @@ import { FieldError } from '@shared/forms/field-error';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import { PageLoader } from '@shared/components/page-loader/page-loader';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { PagedResult } from '../../models';
-import { ApiService } from '@core/http/api.service';
-import { map } from 'rxjs';
+import { catchError, map, of } from 'rxjs';
 import { RolesService } from '../../roles/data/roles.service';
+import { SHOWROOM_ROLE_ID } from '../../roles/data/models';
 import { UserFieldDef, UserResponse } from '../data/models';
 import { TuiStringHandler } from '@taiga-ui/cdk';
-
-
+import { ShowroomsService } from '../../showrooms/data/showrooms.service';
+import { Showroom } from '../../showrooms/data/models';
 
 @Component({
   selector: 'app-user-form',
@@ -29,14 +27,26 @@ import { TuiStringHandler } from '@taiga-ui/cdk';
 export class UserForm {
   private readonly service = inject(UsersService);
   private readonly rolesService = inject(RolesService);
-  private readonly api = inject(ApiService);
+  private readonly showroomService = inject(ShowroomsService);
   private readonly router = inject(Router);
   private readonly alert = inject(AlertService);
   readonly id = input<string>();
 
-  protected readonly roles = toSignal(this.rolesService.list().pipe(map((r) => r.items)), {
-    initialValue: [],
-  });
+  protected readonly roles = toSignal(
+    this.rolesService.list({ page: 1, pageSize: 100 }).pipe(
+      map((r) => r.items),
+      catchError(() => of([])),
+    ),
+    { initialValue: [] },
+  );
+
+  protected readonly showrooms = toSignal(
+    this.showroomService.list({ page: 1, pageSize: 100 }).pipe(
+      map((r) => r.items),
+      catchError(() => of([] as Showroom[])),
+    ),
+    { initialValue: [] as Showroom[] },
+  );
 
   protected readonly form = new FormGroup({
     firstName: requiredText(100),
@@ -44,7 +54,16 @@ export class UserForm {
     email: requiredText(256, Validators.email),
     password: requiredText(100, Validators.minLength(8), strongPassword),
     roleId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    showroomId: new FormControl('', { nonNullable: true }),
   });
+
+  private readonly selectedRoleId = toSignal(this.form.controls.roleId.valueChanges, {
+    initialValue: '',
+  });
+
+  protected readonly isShowroomRole = computed(
+    () => this.selectedRoleId() === SHOWROOM_ROLE_ID,
+  );
 
   protected readonly state = entityForm({
     form: this.form,
@@ -55,10 +74,24 @@ export class UserForm {
       lastName: u.lastName,
       email: u.email,
       roleId: u.role.id,
+      showroomId: u.showroomId ?? '',
     }),
-    create: (p) => this.service.create(p),
+    create: (p) =>
+      this.service.create({
+        firstName: p.firstName,
+        lastName: p.lastName,
+        email: p.email,
+        roleId: p.roleId,
+        password: p.password,
+        showroomId: this.isShowroomRole() ? p.showroomId || null : null,
+      }),
     update: (id, p) =>
-      this.service.update(id, { firstName: p.firstName, lastName: p.lastName, roleId: p.roleId }),
+      this.service.update(id, {
+        firstName: p.firstName,
+        lastName: p.lastName,
+        roleId: p.roleId,
+        showroomId: this.isShowroomRole() ? p.showroomId || null : null,
+      }),
     onSaved: (_, { created }) => {
       this.alert.success(created ? 'User created.' : 'User updated.');
       void this.router.navigate(['/users']);
@@ -92,6 +125,24 @@ export class UserForm {
 
   protected readonly stringify: TuiStringHandler<string> = (id) =>
     this.roles().find((item) => item.id === id)?.name ?? '';
+
+  protected readonly showroomStringify: TuiStringHandler<string> = (id) =>
+    this.showrooms().find((item) => item.id === id)?.name ?? '';
+
+  constructor() {
+    effect(() => {
+      const control = this.form.controls.showroomId;
+      if (this.isShowroomRole()) {
+        control.addValidators(Validators.required);
+      } else {
+        control.removeValidators(Validators.required);
+        if (control.value) {
+          control.setValue('', { emitEvent: false });
+        }
+      }
+      control.updateValueAndValidity({ emitEvent: false });
+    });
+  }
 
   ngOnInit(): void {
     if (this.id()) {

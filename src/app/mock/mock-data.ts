@@ -27,7 +27,7 @@ import type {
   WebhookEndpoint,
 } from '../core/models';
 import { Role, User } from '@core/auth/auth.models';
-import { Customer } from '../modules/customers/data/model';
+import { Showroom } from '../modules/showrooms/data/models';
 
 // ---------- Lookups (dropdown options) ----------
 export const ROLE_NAMES = ['Admin', 'Manager', 'InventoryManager', 'Accountant', 'Employee'];
@@ -124,7 +124,7 @@ export const MOCK_ROLES: Role[] = [
   { id: "5", name: 'Employee', permissions: ['projects.read'], usersCount: 14 },
 ];
 
-export const MOCK_CUSTOMERS: Customer[] = [
+export const MOCK_CUSTOMERS: Showroom[] = [
   {
     id: '1',
     name: 'Acme Corp',
