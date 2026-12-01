@@ -5,34 +5,52 @@
     [breadcrumbs]="[{ label: 'Inventory' }, { label: 'Products' }]"
   >
     <a tuiButton appearance="secondary" size="m" iconStart="@tui.tags" routerLink="/categories"
-    >Categories</a
+      >Categories</a
     >
-    <a tuiButton size="m" iconStart="@tui.plus" routerLink="new">New product</a>
+    <a
+      *hasPermission="'products.write'"
+      tuiButton
+      size="m"
+      iconStart="@tui.plus"
+      routerLink="new"
+      >New product</a
+    >
   </app-page-header>
-  <app-filter-bar placeholder="Search by name or SKU"
-                  [value]="query().search ?? ''"
-                  (search)="onSearch($event)"
+  <app-filter-bar
+    placeholder="Search by name or SKU"
+    [value]="query().search ?? ''"
+    (search)="onSearch($event)"
   >
-
-    <tui-textfield tuiChevron
-                   tuiTextfieldSize="m"
-                   [stringify]="stringify">
-      <input
-        tuiSelect
-        placeholder="All categories"
-        [formControl]="categoryControl"
-      />
-
-
+    <tui-textfield tuiChevron tuiTextfieldSize="m" [stringify]="stringify">
+      <input tuiSelect placeholder="All categories" [formControl]="categoryControl" />
       <tui-data-list *tuiDropdown>
-        @for (item of categories(); track item) {
-          <button
-            tuiOption
-            type="button"
-            [value]="item"
-          >
+        @for (item of categories(); track item.id) {
+          <button tuiOption type="button" [value]="item">
             {{ item.name }}
           </button>
+        }
+      </tui-data-list>
+    </tui-textfield>
+    <tui-textfield tuiChevron tuiTextfieldSize="m" [stringify]="materialStringify">
+      <input tuiSelect placeholder="All materials" [formControl]="materialControl" />
+      <tui-data-list *tuiDropdown>
+        <button tuiOption type="button" [value]="null">All materials</button>
+        @for (item of materials(); track item.id) {
+          <button tuiOption type="button" [value]="item.id">{{ item.name }}</button>
+        }
+      </tui-data-list>
+    </tui-textfield>
+    <tui-textfield tuiTextfieldSize="m">
+      <input tuiInputNumber placeholder="Min price" [formControl]="minPriceControl" [min]="0" />
+    </tui-textfield>
+    <tui-textfield tuiTextfieldSize="m">
+      <input tuiInputNumber placeholder="Max price" [formControl]="maxPriceControl" [min]="0" />
+    </tui-textfield>
+    <tui-textfield tuiChevron tuiTextfieldSize="m">
+      <input tuiSelect placeholder="Sort by" [formControl]="sortControl" />
+      <tui-data-list *tuiDropdown>
+        @for (opt of sortOptions; track opt) {
+          <button tuiOption type="button" [value]="opt">{{ opt }}</button>
         }
       </tui-data-list>
     </tui-textfield>
@@ -40,7 +58,7 @@
   @let s = products;
 
   @if (s.initialLoading()) {
-    <app-table-skeleton [columns]="columns" [rows]="query().pageSize" />
+    <app-table-skeleton [columns]="columns()" [rows]="query().pageSize" />
   } @else if (s.error() && !s.data()) {
     <app-error-state [message]="s.error()!" (retry)="s.reload()" />
   } @else if (s.data(); as page) {
@@ -70,22 +88,29 @@
         </app-empty-state>
       } @else {
         <app-empty-state
-          icon="@tui.contact"
+          icon="@tui.box"
           heading="No products yet"
           message="Create your first product."
         >
-          <a tuiButton size="s" iconStart="@tui.plus" routerLink="new">New product</a>
+          <a
+            *hasPermission="'products.write'"
+            tuiButton
+            size="s"
+            iconStart="@tui.plus"
+            routerLink="new"
+            >New product</a
+          >
         </app-empty-state>
       }
     } @else {
       <app-data-table
         [class.refreshing]="s.loading()"
-        [columns]="columns"
+        [columns]="columns()"
         [rows]="page.items"
         [page]="page.page"
         [pageSize]="page.pageSize"
         [total]="page.total"
-        [actions]="['edit', 'delete']"
+        [actions]="rowActions()"
         (deleteRow)="onDelete($event)"
         (pageChange)="onPage($event)"
         baseRoute="/products"

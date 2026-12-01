@@ -37,6 +37,7 @@ const NAV: readonly NavGroup[] = [
     items: [
       { label: 'Products', icon: '@tui.box', link: '/products', permission: P.productsRead },
       { label: 'Categories', icon: '@tui.tags', link: '/categories', permission: P.categoriesRead },
+      { label: 'Materials', icon: '@tui.layers', link: '/materials', permission: P.productsRead },
     ],
   },
   {
@@ -60,7 +61,10 @@ const NAV: readonly NavGroup[] = [
   {
     label: 'HR',
     icon: '@tui.users',
-    items: [{ label: 'Employees', icon: '@tui.id-card', link: '/employees', permission: P.employeesRead }],
+    items: [
+      { label: 'Employees', icon: '@tui.id-card', link: '/employees', permission: P.employeesRead },
+      { label: 'Departments', icon: '@tui.building', link: '/departments', permission: P.departmentsRead },
+    ],
   },
   {
     label: 'Work',

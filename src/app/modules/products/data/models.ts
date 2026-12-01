@@ -1,18 +1,30 @@
 import { PageQuery } from '../../models';
 import { Category } from '../../categories/data/models';
 
+export interface Material {
+  id: string;
+  name: string;
+}
+
 export interface ProductQuery extends PageQuery {
-  unitPrice?: number;
-  stockQuantity?: number;
-  categoryId?: string;
+  minPrice?: number | null;
+  maxPrice?: number | null;
+  categoryId?: string | null;
+  materialId?: string | null;
 }
 
 export interface ProductRequest {
   name: string;
   categoryId: string;
   sku: string;
-  costPrice: number;
+  costPrice?: number | null;
   unitPrice: number;
+  reorderLevel: number;
+  lengthCm?: number | null;
+  widthCm?: number | null;
+  heightCm?: number | null;
+  weightKg?: number | null;
+  materialId?: string | null;
 }
 
 export interface Product {
@@ -20,10 +32,15 @@ export interface Product {
   name: string;
   categoryId: string;
   sku: string;
-  costPrice: number;
+  costPrice: number | null;
   unitPrice: number;
   stockQuantity: number;
   reorderLevel: number;
+  lengthCm: number | null;
+  widthCm: number | null;
+  heightCm: number | null;
+  weightKg: number | null;
+  materialId: string | null;
 }
 
 export interface ProductDetails {
@@ -31,8 +48,22 @@ export interface ProductDetails {
   name: string;
   category: Category;
   sku: string;
-  costPrice: number;
+  costPrice: number | null;
   unitPrice: number;
   stockQuantity: number;
   reorderLevel: number;
+  lengthCm: number | null;
+  widthCm: number | null;
+  heightCm: number | null;
+  weightKg: number | null;
+  material: Material | null;
+}
+
+export interface ProductPriceChange {
+  oldUnitPrice: number;
+  newUnitPrice: number;
+  oldCostPrice: number | null;
+  newCostPrice: number | null;
+  changedById: string;
+  changedAt: string;
 }

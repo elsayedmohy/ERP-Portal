@@ -9,7 +9,10 @@ export default [
     path: 'new',
     loadComponent: () => import('./product-form/product-form').then((m) => m.ProductForm),
   },
-  { path: ':id', redirectTo: ':id/edit', pathMatch: 'full' },
+  {
+    path: ':id',
+    loadComponent: () => import('./product-detail/product-detail').then((m) => m.ProductDetail),
+  },
   {
     path: ':id/edit',
     data: { mode: 'edit' },

@@ -1,0 +1,108 @@
+<div class="page">
+  @if (loading()) {
+    <page-loader />
+  } @else if (loadError()) {
+    <app-error-state heading="Couldn't load product" [message]="loadError()!" [retryable]="false">
+      <a tuiButton size="s" appearance="secondary" routerLink="/products">Back to products</a>
+    </app-error-state>
+  } @else if (product(); as p) {
+    <app-page-header
+      [heading]="p.name"
+      [subtitle]="p.sku"
+      [breadcrumbs]="[
+        { label: 'Inventory' },
+        { label: 'Products', link: '/products' },
+        { label: p.name },
+      ]"
+    >
+      <a
+        *hasPermission="'products.write'"
+        tuiButton
+        appearance="secondary"
+        size="m"
+        iconStart="@tui.pencil"
+        [routerLink]="['/products', p.id, 'edit']"
+        >Edit</a
+      >
+      <button
+        *hasPermission="'products.write'"
+        tuiButton
+        appearance="outline-destructive"
+        size="m"
+        iconStart="@tui.trash-2"
+        type="button"
+        (click)="delete()"
+      >
+        Delete
+      </button>
+    </app-page-header>
+
+    <div class="grid-2">
+      <section tuiCardLarge appearance="outline-grayscale">
+        <header tuiHeader="h5"><h3 tuiTitle>Details</h3></header>
+        <dl class="dl">
+          <dt>Category</dt><dd>{{ p.category.name }}</dd>
+          <dt>SKU</dt><dd><code>{{ p.sku }}</code></dd>
+          <dt>Unit price</dt><dd>{{ p.unitPrice }}</dd>
+          @if (canViewCost) {
+            <dt>Cost price</dt><dd>{{ p.costPrice ?? '—' }}</dd>
+          }
+          <dt>Available stock</dt><dd>{{ p.stockQuantity }}</dd>
+          <dt>Reorder level</dt><dd>{{ p.reorderLevel }}</dd>
+          <dt>Material</dt><dd>{{ p.material?.name ?? '—' }}</dd>
+        </dl>
+        <div tuiNotification appearance="info" size="s">
+          Available stock = on-hand minus reserved.
+        </div>
+      </section>
+
+      <section tuiCardLarge appearance="outline-grayscale">
+        <header tuiHeader="h5"><h3 tuiTitle>Dimensions & weight</h3></header>
+        <dl class="dl">
+          <dt>Length</dt><dd>{{ p.lengthCm ? p.lengthCm + ' cm' : '—' }}</dd>
+          <dt>Width</dt><dd>{{ p.widthCm ? p.widthCm + ' cm' : '—' }}</dd>
+          <dt>Height</dt><dd>{{ p.heightCm ? p.heightCm + ' cm' : '—' }}</dd>
+          <dt>Weight</dt><dd>{{ p.weightKg ? p.weightKg + ' kg' : '—' }}</dd>
+        </dl>
+      </section>
+    </div>
+
+    <section tuiCardLarge appearance="outline-grayscale">
+      <header tuiHeader="h5"><h3 tuiTitle>Price history</h3></header>
+      @if (historyLoading()) {
+        <page-loader />
+      } @else if (history().length === 0) {
+        <app-empty-state icon="@tui.history" heading="No price changes" message="Price changes will appear here." />
+      } @else {
+        <div class="table-wrap">
+          <table tuiTable size="m" class="table">
+            <thead>
+              <tr>
+                <th tuiTh>Changed at</th>
+                <th tuiTh>Old unit price</th>
+                <th tuiTh>New unit price</th>
+                @if (canViewCost) {
+                  <th tuiTh>Old cost</th>
+                  <th tuiTh>New cost</th>
+                }
+              </tr>
+            </thead>
+            <tbody tuiTbody>
+              @for (h of history(); track h.changedAt + h.changedById) {
+                <tr>
+                  <td tuiTd>{{ h.changedAt }}</td>
+                  <td tuiTd>{{ h.oldUnitPrice }}</td>
+                  <td tuiTd>{{ h.newUnitPrice }}</td>
+                  @if (canViewCost) {
+                    <td tuiTd>{{ h.oldCostPrice ?? '—' }}</td>
+                    <td tuiTd>{{ h.newCostPrice ?? '—' }}</td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>
