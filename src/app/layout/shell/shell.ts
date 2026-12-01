@@ -41,6 +41,32 @@ const NAV: readonly NavGroup[] = [
     ],
   },
   {
+    label: 'Stock',
+    icon: '@tui.warehouse',
+    items: [
+      { label: 'Warehouses', icon: '@tui.warehouse', link: '/warehouses', permission: P.warehousesRead },
+      {
+        label: 'Stock by warehouse',
+        icon: '@tui.package',
+        link: '/stock/warehouses',
+        permission: P.warehousesRead,
+      },
+      {
+        label: 'Transfers',
+        icon: '@tui.arrow-right-left',
+        link: '/stock/transfers',
+        permission: P.warehousesRead,
+      },
+      { label: 'Low stock', icon: '@tui.trending-down', link: '/stock/low', permission: P.productsRead },
+      {
+        label: 'Reconciliation',
+        icon: '@tui.scale',
+        link: '/stock/reconciliation',
+        permission: P.stockReconcile,
+      },
+    ],
+  },
+  {
     label: 'Purchasing',
     icon: '@tui.truck',
     items: [

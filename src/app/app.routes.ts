@@ -67,6 +67,15 @@ export const routes: Routes = [
         loadChildren: () => import('./modules/materials/materials.routes'),
       },
       {
+        path: 'warehouses',
+        canActivate: [permissionGuard(P.warehousesRead)],
+        loadChildren: () => import('./modules/warehouses/warehouses.routes'),
+      },
+      {
+        path: 'stock',
+        loadChildren: () => import('./modules/stock/stock.routes'),
+      },
+      {
         path: 'suppliers',
         canActivate: [permissionGuard(P.suppliersRead)],
         loadChildren: () => import('./modules/suppliers/suppliers.routes'),
