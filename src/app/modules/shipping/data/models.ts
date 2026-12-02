@@ -23,3 +23,34 @@ export interface AwaitingShipment {
   shippingGovernorate: Governorate | null;
   shippingAddress: string;
 }
+
+export interface ShipmentVehicle {
+  carrierId: string;
+  carrierName: string;
+  price: number;
+  plateNumber: string | null;
+  driverPhone: string | null;
+}
+
+export interface Shipment {
+  id: string;
+  orderId: string;
+  trackingNumber: string;
+  status: 'Booked' | 'Cancelled';
+  governorate: Governorate;
+  totalCost: number;
+  bookedAt: string;
+  bookedById: string | null;
+  cancelledAt: string | null;
+  vehicles: ShipmentVehicle[];
+}
+
+export interface BookVehicleRequest {
+  carrierId: string;
+  plateNumber?: string | null;
+  driverPhone?: string | null;
+}
+
+export interface BookShipmentRequest {
+  vehicles: BookVehicleRequest[];
+}

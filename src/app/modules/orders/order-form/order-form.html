@@ -1,111 +1,261 @@
-@let s = state;
-
 <div class="page">
   <app-page-header
-    [heading]="s.isEdit() ? 'Edit order' : 'New order'"
+    [heading]="isEdit() ? 'Edit order' : 'New order'"
+    [subtitle]="
+      isEdit()
+        ? 'Only the payment method, shipping details and notes can be changed.'
+        : 'Reserve stock from a warehouse for a showroom order.'
+    "
     [breadcrumbs]="[
       { label: 'Sales' },
       { label: 'Orders', link: '/orders' },
-      { label: s.isEdit() ? 'Edit' : 'New' },
+      { label: isEdit() ? 'Edit' : 'New' },
     ]"
   />
-  @if (s.loadError()) {
-    <app-error-state heading="Couldn't load order" [message]="s.loadError()!" [retryable]="false">
+
+  @if (loading()) {
+    <page-loader />
+  } @else if (loadError()) {
+    <app-error-state [message]="loadError()!" [retryable]="false">
       <a tuiButton size="s" appearance="secondary" routerLink="/orders">Back to orders</a>
     </app-error-state>
-  } @else if (s.loading()) {
-    <page-loader />
   } @else {
-    <form class="grid-3" tuiCardLarge appearance="outline-grayscale" tuiForm="m" [formGroup]="form" (ngSubmit)="s.submit()">
-      @if (s.formError()) {
-        <div tuiNotification appearance="negative" size="m">{{ s.formError() }}</div>
+    <form
+      tuiCardLarge
+      appearance="outline-grayscale"
+      tuiForm="m"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+    >
+      @if (formError()) {
+        <div tuiNotification appearance="negative" size="m">{{ formError() }}</div>
       }
 
       <div class="grid-2">
-        @for (f of fields; track f.key) {
-          <div class="field" >
-            <tui-textfield>
-<!--              <label tuiLabel>{{ f.label }}</label>-->
-
-              @if (f.type != 'date') {
-                <input tuiInput [formControlName]="f.key" [type]="f.type ?? 'text'"
-                       [placeholder]="f.placeholder" />
+        <div class="field">
+          <tui-textfield tuiChevron [stringify]="showroomStringify">
+            <label tuiLabel>Showroom</label>
+            <input tuiSelect formControlName="showroomId" />
+            <tui-data-list *tuiDropdown>
+              @for (showroom of showrooms(); track showroom.id) {
+                <button tuiOption type="button" [value]="showroom.id">{{ showroom.name }}</button>
               }
+            </tui-data-list>
+          </tui-textfield>
+          <app-field-error [control]="form.controls.showroomId" />
+        </div>
 
-              @if (f.type == 'date') {
-                <input tuiInputDate [formControlName]="f.key"
-                       [placeholder]="f.placeholder" />
-                <tui-calendar *tuiDropdown />
+        <div class="field">
+          <tui-textfield tuiChevron [stringify]="warehouseStringify">
+            <label tuiLabel>Warehouse</label>
+            <input tuiSelect formControlName="warehouseId" />
+            <tui-data-list *tuiDropdown>
+              @for (warehouse of warehouses(); track warehouse.id) {
+                <button tuiOption type="button" [value]="warehouse.id">
+                  {{ warehouse.code }} · {{ warehouse.name }}
+                </button>
               }
-            </tui-textfield>
+            </tui-data-list>
+          </tui-textfield>
+          <app-field-error [control]="form.controls.warehouseId" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <tui-textfield tuiChevron [stringify]="paymentStringify">
+            <label tuiLabel>Payment method</label>
+            <input tuiSelect formControlName="paymentMethod" />
+            <tui-data-list *tuiDropdown>
+              @for (method of paymentMethods; track method) {
+                <button tuiOption type="button" [value]="method">
+                  {{ paymentStringify(method) }}
+                </button>
+              }
+            </tui-data-list>
+          </tui-textfield>
+          <app-field-error [control]="form.controls.paymentMethod" />
+        </div>
+
+        <div class="field">
+          <tui-textfield tuiChevron [stringify]="governorateStringify">
+            <label tuiLabel>Shipping governorate</label>
+            <input tuiSelect formControlName="shippingGovernorate" />
+            <tui-data-list *tuiDropdown>
+              @for (governorate of governorates; track governorate) {
+                <button tuiOption type="button" [value]="governorate">
+                  {{ governorateStringify(governorate) }}
+                </button>
+              }
+            </tui-data-list>
+          </tui-textfield>
+          <app-field-error [control]="form.controls.shippingGovernorate" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <tui-textfield>
+            <label tuiLabel>Shipping address</label>
+            <input tuiInput formControlName="shippingAddress" maxlength="500" />
+          </tui-textfield>
+          <app-field-error [control]="form.controls.shippingAddress" />
+        </div>
+
+        <div class="field">
+          <tui-textfield>
+            <label tuiLabel>Notes</label>
+            <textarea tuiTextarea formControlName="notes" maxlength="1000" [rows]="3"></textarea>
+          </tui-textfield>
+          <app-field-error [control]="form.controls.notes" />
+        </div>
+      </div>
+
+      @if (isEdit()) {
+        <header tuiHeader="h5"><h3 tuiTitle>Line items</h3></header>
+        @if (order(); as order) {
+          <table tuiTable size="m">
+            <thead>
+              <tr>
+                <th tuiTh>Product</th>
+                <th tuiTh>SKU</th>
+                <th tuiTh class="num">Quantity</th>
+                <th tuiTh class="num">Unit price</th>
+                <th tuiTh class="num">Discount</th>
+                <th tuiTh class="num">Line total</th>
+              </tr>
+            </thead>
+            <tbody tuiTbody>
+              @for (line of order.lines; track line.id) {
+                <tr>
+                  <td tuiTd>{{ line.productName }}</td>
+                  <td tuiTd>
+                    <code>{{ line.sku }}</code>
+                  </td>
+                  <td tuiTd class="num">{{ line.quantity }}</td>
+                  <td tuiTd class="num">{{ line.unitPrice | number: '1.2-2' }}</td>
+                  <td tuiTd class="num">{{ line.discount | number: '1.2-2' }}</td>
+                  <td tuiTd class="num">
+                    {{ line.quantity * line.unitPrice - line.discount | number: '1.2-2' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <div class="total">
+            <span class="muted">Total</span>
+            <strong>{{ order.totalAmount | number: '1.2-2' }}</strong>
+          </div>
+          <div tuiNotification appearance="info" size="s">
+            Line items cannot be changed after the order is created.
           </div>
         }
-        <tui-textfield tuiChevron
-                       tuiTextfieldSize="m"
-                       [stringify]="stringify">
-          <input
-            tuiSelect
-            placeholder="All showrooms"
-            formControlName="showroomId"
-          />
+      } @else {
+        <header tuiHeader="h5"><h3 tuiTitle>Line items</h3></header>
 
+        @if (stockShortages().length) {
+          <div tuiNotification appearance="negative" size="m">
+            <strong>Not enough stock for these products.</strong>
+            <ul>
+              @for (shortage of stockShortages(); track shortage.productId) {
+                <li>
+                  {{ shortage.productName }}: requested {{ shortage.requested }}, available
+                  {{ shortage.available }}.
+                </li>
+              }
+            </ul>
+          </div>
+        }
 
-          <tui-data-list *tuiDropdown>
-            @for (item of showrooms(); track item) {
-              <button
-                tuiOption
-                type="button"
-                [value]="item.id"
-              >
-                {{ item.name }}
-              </button>
-            }
-          </tui-data-list>
-        </tui-textfield>
-        <tui-textfield tuiChevron
-                       tuiTextfieldSize="m"
-                       [stringify]="stringify">
-          <input
-            tuiSelect
-            placeholder="Payment Methods"
-            formControlName="paymentMethod"
-          />
+        @for (line of lines.controls; track line; let i = $index) {
+          <div class="line-row" [formGroup]="line">
+            <div class="field">
+              <tui-textfield tuiChevron [stringify]="productStringify">
+                <label tuiLabel>Product</label>
+                <input tuiSelect formControlName="productId" />
+                <tui-data-list *tuiDropdown>
+                  @for (product of products(); track product.id) {
+                    <button tuiOption type="button" [value]="product.id">
+                      {{ product.name }} · {{ product.sku }}
+                    </button>
+                  }
+                </tui-data-list>
+              </tui-textfield>
+              <app-field-error [control]="line.controls.productId" />
+              @if (shortageFor(line.controls.productId.value); as shortage) {
+                <span class="shortage">
+                  Requested {{ shortage.requested }}, available {{ shortage.available }}.
+                </span>
+              }
+            </div>
 
+            <div class="field">
+              <tui-textfield>
+                <label tuiLabel>Quantity</label>
+                <input tuiInputNumber formControlName="quantity" [min]="1" />
+              </tui-textfield>
+              <app-field-error [control]="line.controls.quantity" />
+            </div>
 
-          <tui-data-list *tuiDropdown>
-            @for (item of paymentMethods; track item) {
-              <button
-                tuiOption
-                type="button"
-                [value]="item"
-              >
-                {{ item }}
-              </button>
-            }
-          </tui-data-list>
-        </tui-textfield>
-      </div>
-      <header tuiHeader="h5">
-        <h3 tuiTitle>
-          Order lines
-          <span tuiSubtitle>Unit price auto-fills from the selected product</span>
-        </h3>
-      </header>
-          <app-line-items-editor
-            [view]="false"
-            [items]="[]"
-            [products]="products()"
-            [showDiscount]="true"
-            [total]="0"
-          />
-      <div tuiNotification appearance="info" size="s">
-        An invoice is created automatically when the order is placed.
-      </div>
+            <div class="readout">
+              <span>Unit price</span>
+              <strong>{{ unitPrice(line.controls.productId.value) | number: '1.2-2' }}</strong>
+            </div>
+
+            <div class="field">
+              <tui-textfield>
+                <label tuiLabel>Discount amount</label>
+                <input tuiInputNumber formControlName="discount" [min]="0" />
+              </tui-textfield>
+              <app-field-error [control]="line.controls.discount" />
+            </div>
+
+            <div class="readout">
+              <span>Line total</span>
+              <strong>{{ lineTotal(line) | number: '1.2-2' }}</strong>
+            </div>
+
+            <button
+              tuiIconButton
+              appearance="flat-destructive"
+              size="m"
+              iconStart="@tui.trash-2"
+              tuiHint="Remove line"
+              type="button"
+              (click)="removeLine(i)"
+            >
+              Remove
+            </button>
+          </div>
+        }
+
+        <button
+          tuiButton
+          appearance="secondary"
+          size="s"
+          iconStart="@tui.plus"
+          type="button"
+          (click)="addLine()"
+        >
+          Add product
+        </button>
+
+        <div class="total">
+          <span class="muted">Total</span>
+          <strong>{{ total() | number: '1.2-2' }}</strong>
+        </div>
+      }
+
       <footer>
-        <a tuiButton appearance="secondary" size="m"
-           [routerLink]="s.isEdit() ? ['/orders', id()] : '/orders'">Cancel</a>
-        <button tuiButton size="m" type="submit" [disabled]="s.saving()">
-          {{ s.saving() ? 'Saving…' : s.isEdit() ? 'Update order' : 'Place order' }}
+        <a
+          tuiButton
+          appearance="secondary"
+          size="m"
+          [routerLink]="isEdit() ? ['/orders', id()] : '/orders'"
+          >Cancel</a
+        >
+        <button tuiButton size="m" type="submit" [disabled]="saving()">
+          {{ saving() ? 'Saving…' : isEdit() ? 'Update order' : 'Place order' }}
         </button>
       </footer>
     </form>

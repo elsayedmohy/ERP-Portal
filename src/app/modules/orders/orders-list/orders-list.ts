@@ -2,29 +2,41 @@ import { Component, inject, signal } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TuiStringHandler } from '@taiga-ui/cdk';
-import { TuiDialogService } from '@taiga-ui/core';
-import { TUI_CONFIRM } from '@taiga-ui/kit';
-import { filter, map, switchMap } from 'rxjs';
-import { ORDER_STATUSES } from '@shared/data/labels';
+import { catchError, map, of } from 'rxjs';
 import { DataTable } from '@shared/components/data-table/data-table';
 import { EmptyState } from '@shared/components/empty-state/empty-state';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import { FilterBar } from '@shared/components/filter-bar/filter-bar';
 import { PageHeader } from '@shared/components/page-header/page-header';
+import { HasPermissionDirective } from '@shared/directives/has-permission.directive';
 import { listState } from '@shared/data/list-state';
+import {
+  ORDER_STATUSES,
+  ORDER_STATUS_LABELS,
+  OrderStatus,
+  PAYMENT_METHOD_LABELS,
+  PaymentMethod,
+} from '@shared/data/labels';
 import { TableSkeleton } from '@shared/ui/skeleton/table-skeleton';
 import { UI } from '@shared/ui';
-import { AlertService } from '@core/services/alert.service';
-import { toApiErrorResponse } from '@core/utils/api-error.util';
 import { Column } from '../../models';
 import { Showroom } from '../../showrooms/data/models';
 import { ShowroomsService } from '../../showrooms/data/showrooms.service';
-import { OrderQuery, OrderStatus } from '../data/models';
+import { Order, OrderQuery } from '../data/models';
 import { OrdersService } from '../data/orders.service';
 
 @Component({
   selector: 'app-orders-list',
-  imports: [...UI, PageHeader, FilterBar, DataTable, EmptyState, ErrorState, TableSkeleton],
+  imports: [
+    ...UI,
+    PageHeader,
+    FilterBar,
+    DataTable,
+    EmptyState,
+    ErrorState,
+    TableSkeleton,
+    HasPermissionDirective,
+  ],
   template: `
     <div class="page">
       <app-page-header
@@ -32,22 +44,54 @@ import { OrdersService } from '../data/orders.service';
         subtitle="Showroom orders and fulfilment status"
         [breadcrumbs]="[{ label: 'Sales' }, { label: 'Orders' }]"
       >
-        <a tuiButton size="m" iconStart="@tui.plus" routerLink="new">New order</a>
+        <a
+          *hasPermission="'orders.create'"
+          tuiButton
+          size="m"
+          iconStart="@tui.plus"
+          routerLink="new"
+          >New order</a
+        >
       </app-page-header>
+
       <app-filter-bar
         placeholder="Search by order number"
         [value]="query().search ?? ''"
         (search)="onSearch($event)"
       >
-        <tui-textfield tuiChevron tuiTextfieldSize="m">
+        <tui-textfield tuiChevron tuiTextfieldSize="m" [stringify]="statusStringify">
           <input tuiSelect placeholder="All statuses" [formControl]="statusControl" />
-          <tui-data-list-wrapper *tuiDropdown [items]="statuses" />
+          <tui-data-list *tuiDropdown>
+            <button tuiOption type="button" [value]="null">All statuses</button>
+            @for (status of statuses; track status) {
+              <button tuiOption type="button" [value]="status">
+                {{ statusStringify(status) }}
+              </button>
+            }
+          </tui-data-list>
         </tui-textfield>
-        <tui-textfield tuiChevron tuiTextfieldSize="m" [stringify]="stringify">
+
+        <tui-textfield tuiChevron tuiTextfieldSize="m" [stringify]="showroomStringify">
           <input tuiSelect placeholder="All showrooms" [formControl]="showroomControl" />
-          <tui-data-list-wrapper *tuiDropdown [items]="showrooms()" />
+          <tui-data-list *tuiDropdown>
+            <button tuiOption type="button" [value]="null">All showrooms</button>
+            @for (showroom of showrooms(); track showroom.id) {
+              <button tuiOption type="button" [value]="showroom.id">{{ showroom.name }}</button>
+            }
+          </tui-data-list>
+        </tui-textfield>
+
+        <tui-textfield tuiTextfieldSize="m">
+          <label tuiLabel>From</label>
+          <input tuiInput type="date" [formControl]="fromControl" />
+        </tui-textfield>
+
+        <tui-textfield tuiTextfieldSize="m">
+          <label tuiLabel>To</label>
+          <input tuiInput type="date" [formControl]="toControl" />
         </tui-textfield>
       </app-filter-bar>
+
       @let s = orders;
       @if (s.initialLoading()) {
         <app-table-skeleton [columns]="columns" [rows]="query().pageSize" />
@@ -62,31 +106,20 @@ import { OrdersService } from '../data/orders.service';
         }
 
         @if (page.total === 0) {
-          @if (query().search) {
-            <app-empty-state
-              icon="@tui.search-x"
-              heading="No matching orders"
-              [message]="'Nothing matches “' + query().search + '”.'"
+          <app-empty-state
+            icon="@tui.receipt"
+            heading="No orders found"
+            message="Adjust the filters or create a new order."
+          >
+            <a
+              *hasPermission="'orders.create'"
+              tuiButton
+              size="s"
+              iconStart="@tui.plus"
+              routerLink="new"
+              >New order</a
             >
-              <button
-                tuiButton
-                type="button"
-                size="s"
-                appearance="secondary"
-                (click)="onSearch('')"
-              >
-                Clear search
-              </button>
-            </app-empty-state>
-          } @else {
-            <app-empty-state
-              icon="@tui.receipt"
-              heading="No orders yet"
-              message="Create your first order."
-            >
-              <a tuiButton size="s" iconStart="@tui.plus" routerLink="new">New order</a>
-            </app-empty-state>
-          }
+          </app-empty-state>
         } @else {
           <app-data-table
             [class.refreshing]="s.loading()"
@@ -95,7 +128,7 @@ import { OrdersService } from '../data/orders.service';
             [page]="page.page"
             [pageSize]="page.pageSize"
             [total]="page.total"
-            (deleteRow)="onDelete($event)"
+            [actions]="['view']"
             (pageChange)="onPage($event)"
             baseRoute="/orders"
           />
@@ -107,38 +140,52 @@ import { OrdersService } from '../data/orders.service';
 export class OrdersList {
   private readonly service = inject(OrdersService);
   private readonly showroomService = inject(ShowroomsService);
-  private readonly dialogs = inject(TuiDialogService);
-  private readonly alert = inject(AlertService);
 
-  protected readonly query = signal<OrderQuery>({
-    page: 1,
-    pageSize: 20,
-  });
-
+  protected readonly query = signal<OrderQuery>({ page: 1, pageSize: 20 });
   protected readonly orders = listState(this.query, (q) => this.service.list(q));
   protected readonly statuses = ORDER_STATUSES;
   protected readonly showrooms = toSignal(
-    this.showroomService.list({ page: 1, pageSize: 100 }).pipe(map((r) => r.items)),
+    this.showroomService.list({ page: 1, pageSize: 100 }).pipe(
+      map((result) => result.items),
+      catchError(() => of([] as Showroom[])),
+    ),
     { initialValue: [] as Showroom[] },
   );
-  showroomControl = new FormControl<Showroom | null>(null);
-  statusControl = new FormControl<OrderStatus | null>(null);
-  protected readonly columns: Column[] = [
-    { key: 'id', label: 'Order #', type: 'strong' },
-    { key: 'showroomName', label: 'Showroom' },
-    { key: 'orderDate', label: 'Date' },
-    { key: 'paymentMethod', label: 'Payment' },
-    { key: 'status', label: 'Status', type: 'badge' },
+  protected readonly statusControl = new FormControl<OrderStatus | null>(null);
+  protected readonly showroomControl = new FormControl<string | null>(null);
+  protected readonly fromControl = new FormControl('');
+  protected readonly toControl = new FormControl('');
+
+  protected readonly columns: Column<Order>[] = [
+    { key: 'id', label: 'Order #', type: 'mono', value: (row) => row.id.slice(0, 8) },
+    { key: 'showroomName', label: 'Showroom', type: 'strong' },
+    { key: 'orderDate', label: 'Order date' },
+    {
+      key: 'paymentMethod',
+      label: 'Payment',
+      value: (row) => PAYMENT_METHOD_LABELS[row.paymentMethod as PaymentMethod],
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      type: 'badge',
+      value: (row) => ORDER_STATUS_LABELS[row.status],
+    },
     { key: 'totalAmount', label: 'Total', type: 'money' },
   ];
 
   constructor() {
-    this.showroomControl.valueChanges.subscribe((value) => {
-      this.changeShowroom(value);
+    this.statusControl.valueChanges.subscribe((status) => {
+      this.query.update((q) => ({ ...q, status: status ?? undefined, page: 1 }));
     });
-
-    this.statusControl.valueChanges.subscribe((value) => {
-      this.changeStatus(value);
+    this.showroomControl.valueChanges.subscribe((showroomId) => {
+      this.query.update((q) => ({ ...q, showroomId: showroomId || undefined, page: 1 }));
+    });
+    this.fromControl.valueChanges.subscribe((from) => {
+      this.query.update((q) => ({ ...q, from: from || undefined, page: 1 }));
+    });
+    this.toControl.valueChanges.subscribe((to) => {
+      this.query.update((q) => ({ ...q, to: to || undefined, page: 1 }));
     });
   }
 
@@ -146,38 +193,13 @@ export class OrdersList {
     this.query.update((q) => ({ ...q, search: search || undefined, page: 1 }));
   }
 
-  protected changeShowroom(showroom: Showroom | null): void {
-    this.query.update((q) => ({ ...q, showroomId: showroom?.id || undefined, page: 1 }));
-  }
-
-  protected changeStatus(status: OrderStatus | null): void {
-    this.query.update((q) => ({ ...q, status: status || undefined, page: 1 }));
-  }
-
   protected onPage(e: { page: number; pageSize: number }): void {
     this.query.update((q) => ({ ...q, ...e }));
   }
 
-  protected onDelete(id: string): void {
-    this.dialogs
-      .open<boolean>(TUI_CONFIRM, {
-        label: 'Delete order ?',
-        size: 's',
-        data: { content: 'The order will be deleted.', yes: 'Delete', no: 'Cancel' },
-      })
-      .pipe(
-        filter(Boolean),
-        switchMap(() => this.service.delete(id)),
-      )
-      .subscribe({
-        next: () => {
-          this.alert.success('Order deleted.');
-          this.orders.reload();
-        },
-        error: (e) => this.alert.error(toApiErrorResponse(e).message),
-      });
-  }
+  protected readonly statusStringify: TuiStringHandler<OrderStatus | null> = (status) =>
+    status ? ORDER_STATUS_LABELS[status] : 'All statuses';
 
-  protected readonly stringify: TuiStringHandler<Showroom> = (showroom: Showroom) =>
-    this.showrooms().find((item) => item.id === showroom.id)?.name ?? '';
+  protected readonly showroomStringify: TuiStringHandler<string | null> = (id) =>
+    this.showrooms().find((showroom) => showroom.id === id)?.name ?? 'All showrooms';
 }

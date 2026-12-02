@@ -1,5 +1,5 @@
 import { PageQuery, PaymentMethod } from '../../models';
-import type { OrderStatus } from '@shared/data/labels';
+import type { Governorate, OrderStatus } from '@shared/data/labels';
 
 export interface OrderQuery extends PageQuery {
   status?: OrderStatus | null;
@@ -10,43 +10,32 @@ export interface OrderQuery extends PageQuery {
 
 export interface Order {
   id: string;
+  version: number;
   showroomId: string;
+  warehouseId: string;
   showroomName: string;
   orderDate: string;
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   shippingAddress: string;
+  shippingGovernorate: Governorate | null;
   totalAmount: number;
 }
 
-export interface OrderDetails {
-  id: string;
-  showroomId: string;
+export interface OrderDetails extends Order {
   invoiceId: string | null;
-  showroomName: string;
-  orderDate: string;
-  status: OrderStatus;
-  paymentMethod: PaymentMethod;
-  shippingAddress: string;
-  totalAmount: number;
+  notes: string | null;
   lines: OrderLine[];
 }
 
-export interface CreateOrderRequest {
-  showroomId: string;
-  paymentMethod: PaymentMethod;
-  shippingAddress: string;
-  lines: OrderLineRequest[];
-  orderDate?: string | null;
-}
-
-export interface UpdateOrderRequest {
-  paymentMethod: PaymentMethod;
-  shippingAddress: string;
-}
-
-export interface UpdateOrderStatusRequest {
-  status: string;
+export interface OrderLine {
+  id: string;
+  productId: string;
+  productName: string;
+  sku: string;
+  quantity: number;
+  unitPrice: number;
+  discount: number;
 }
 
 export interface OrderLineRequest {
@@ -55,13 +44,41 @@ export interface OrderLineRequest {
   discount: number;
 }
 
-export interface OrderLine {
-  id: string;
+export interface CreateOrderRequest {
+  showroomId: string;
+  warehouseId: string;
+  paymentMethod: PaymentMethod;
+  shippingAddress: string;
+  shippingGovernorate: Governorate;
+  lines: OrderLineRequest[];
+  notes?: string | null;
+}
+
+export interface UpdateOrderRequest {
+  paymentMethod: PaymentMethod;
+  shippingAddress: string;
+  shippingGovernorate: Governorate;
+  notes?: string | null;
+}
+
+export interface UpdateOrderStatusRequest {
+  status: OrderStatus;
+}
+
+export interface OrderStatusChange {
+  fromStatus: OrderStatus | null;
+  toStatus: OrderStatus;
+  changedById: string | null;
+  changedByName: string | null;
+  changedAt: string;
+  reason: string | null;
+}
+
+export interface StockShortage {
   productId: string;
   productName: string;
-  quantity: number;
-  unitPrice: number;
-  discount: number;
+  requested: number;
+  available: number;
 }
 
 export type { OrderStatus } from '@shared/data/labels';
