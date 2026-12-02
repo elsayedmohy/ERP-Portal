@@ -1,4 +1,4 @@
-import { NgTemplateOutlet } from '@angular/common';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { TuiTable, TuiTablePagination } from '@taiga-ui/addon-table';
@@ -61,6 +61,7 @@ import { TuiCardLarge, TuiCardMedium, TuiForm, TuiHeader } from '@taiga-ui/layou
  * Spread into a component's `imports` array: `imports: [...UI]`.
  */
 export const UI = [
+  DecimalPipe,
   FormsModule,
   ReactiveFormsModule,
   RouterLink,
