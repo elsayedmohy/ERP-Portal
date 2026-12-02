@@ -212,17 +212,17 @@ list are real.
 
 **Backlog**
 
-- [ ] **PUR-01…03** Suppliers CRUD; payment terms from the enum; delete blocked with
+- [x] **PUR-01…03** Suppliers CRUD; payment terms from the enum; delete blocked with
       `in_use` when POs exist.
-- [ ] **PUR-04…07** Purchase orders list/filter (status, supplier, dates), create with
+- [x] **PUR-04…07** Purchase orders list/filter (status, supplier, dates), create with
       warehouse + lines (`unitCost`, `quantity`), edit pending, detail, status
       Pending → Received (stock in) / Cancelled; invalid transition handling.
-- [ ] **SHP-01…02** Carriers list/create/edit; active flag; company-fleet row read-only;
+- [x] **SHP-01…02** Carriers list/create/edit; active flag; company-fleet row read-only;
       rates per governorate (`PUT/DELETE /carriers/{id}/rates/{governorate}`).
-- [ ] **SHP-03** Shipping quote by governorate: options, availability reason, cheapest,
+- [x] **SHP-03** Shipping quote by governorate: options, availability reason, cheapest,
       prices only (never carrier phone).
-- [ ] **SHP-04** Awaiting shipments list (no prices) for InventoryManager.
-- [ ] Remove mock suppliers/purchasing list/detail/form components or rebuild them.
+- [x] **SHP-04** Awaiting shipments list (no prices) for InventoryManager.
+- [x] Remove mock suppliers/purchasing list/detail/form components or rebuild them.
 
 **Exit demo:** create a PO, receive it and see stock increase in the warehouse ledger;
 add a carrier rate for Giza and get a quote with `cheapestCarrierId`; the awaiting list

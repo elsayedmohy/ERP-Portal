@@ -11,6 +11,7 @@ const APPEARANCE: Record<string, string> = {
   Done: 'positive',
   Succeeded: 'positive',
   Enabled: 'positive',
+  Available: 'positive',
   // in progress / info
   Confirmed: 'info',
   Shipped: 'info',
@@ -27,6 +28,7 @@ const APPEARANCE: Record<string, string> = {
   Overdue: 'negative',
   Blocked: 'negative',
   Failed: 'negative',
+  Unavailable: 'negative',
   Urgent: 'negative',
   // neutral
   Draft: 'neutral',

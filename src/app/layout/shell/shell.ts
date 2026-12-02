@@ -80,6 +80,25 @@ const NAV: readonly NavGroup[] = [
     ],
   },
   {
+    label: 'Shipping',
+    icon: '@tui.truck',
+    items: [
+      { label: 'Carriers', icon: '@tui.truck', link: '/carriers', permission: P.carriersRead },
+      {
+        label: 'Shipping quote',
+        icon: '@tui.receipt',
+        link: '/shipping/quotes',
+        permission: P.shippingQuotesRead,
+      },
+      {
+        label: 'Awaiting shipments',
+        icon: '@tui.package-check',
+        link: '/shipping/awaiting',
+        permission: P.shipmentsRead,
+      },
+    ],
+  },
+  {
     label: 'Finance',
     icon: '@tui.landmark',
     items: [{ label: 'Invoices', icon: '@tui.file-text', link: '/invoices', permission: P.invoicesRead }],
