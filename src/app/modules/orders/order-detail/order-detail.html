@@ -1,98 +1,333 @@
 <div class="page">
-
   @if (loading()) {
     <page-loader />
+  } @else if (error()) {
+    <app-error-state [message]="error()!" (retry)="load()">
+      <a tuiButton size="s" appearance="secondary" routerLink="/orders">Back to orders</a>
+    </app-error-state>
   } @else if (order(); as order) {
-    @let step = ORDER_STATUSES.indexOf(order.status);
     <app-page-header
-      [heading]="'Order #' + order.id"
+      [heading]="heading()"
       [subtitle]="order.showroomName + ' · ' + order.orderDate"
       [breadcrumbs]="[
-      { label: 'Sales' },
-      { label: 'Orders', link: '/orders' },
-      { label: '#' + order.id },
-    ]"
+        { label: 'Sales' },
+        { label: 'Orders', link: '/orders' },
+        { label: '#' + order.id.slice(0, 8) },
+      ]"
     >
-      <button
-        tuiButton
-        appearance="secondary"
-        size="m"
-        tuiChevron
-        type="button"
-        tuiDropdownAuto
-        [tuiDropdown]="statusMenu"
-        [disabled]=""
-      >
-        Update status
-      </button>
-      <ng-template #statusMenu>
-        <tui-data-list>
-          @for (s of ORDER_STATUSES; track s; let i = $index) {
-            <button [disabled]="i <= step || (i - step > 1)" tuiOption (click)="updateStatus(order.id , s)" type="button">{{ s }}</button>
-          }
-        </tui-data-list>
-      </ng-template>
-      <button
-        tuiButton
-        appearance="secondary"
-        size="m"
-        iconStart="@tui.pencil"
-        [disabled]="order.status !== 'Draft'"
-        [routerLink]="['/orders', order.id, 'edit']"
-      >Edit</button
-      >
-      <button
-        tuiButton
-        appearance="outline-destructive"
-        size="m"
-        iconStart="@tui.x"
-        type="button"
-        [disabled]="order.status !== 'Draft'"
-        (click)="cancelOrder(order.id)"
-      >
-        Cancel order
-      </button>
+      <div class="actions">
+        @if (canEdit()) {
+          <a
+            tuiButton
+            appearance="secondary"
+            size="m"
+            iconStart="@tui.pencil"
+            [routerLink]="['/orders', order.id, 'edit']"
+            >Edit</a
+          >
+        }
+        @if (canSubmit()) {
+          <button
+            tuiButton
+            appearance="secondary"
+            size="m"
+            iconStart="@tui.send"
+            type="button"
+            [disabled]="busy()"
+            (click)="submitOrder()"
+          >
+            Submit
+          </button>
+        }
+        @if (canReview()) {
+          <button
+            tuiButton
+            appearance="secondary"
+            size="m"
+            iconStart="@tui.check"
+            type="button"
+            [disabled]="busy()"
+            (click)="approveOrder()"
+          >
+            Approve
+          </button>
+          <button
+            tuiButton
+            appearance="outline-destructive"
+            size="m"
+            iconStart="@tui.x"
+            type="button"
+            [disabled]="busy()"
+            (click)="rejectOrder()"
+          >
+            Reject
+          </button>
+        }
+        @if (canMarkPreparing()) {
+          <button
+            tuiButton
+            appearance="secondary"
+            size="m"
+            iconStart="@tui.package"
+            type="button"
+            [disabled]="busy()"
+            (click)="advance('Preparing')"
+          >
+            Start preparing
+          </button>
+        }
+        @if (canBookShipment()) {
+          <button
+            tuiButton
+            appearance="secondary"
+            size="m"
+            iconStart="@tui.truck"
+            type="button"
+            [disabled]="busy()"
+            (click)="bookShipment()"
+          >
+            Book shipment
+          </button>
+        }
+        @if (canMarkShipped()) {
+          <button
+            tuiButton
+            appearance="secondary"
+            size="m"
+            iconStart="@tui.truck"
+            type="button"
+            [disabled]="busy()"
+            (click)="advance('Shipped')"
+          >
+            Mark shipped
+          </button>
+        }
+        @if (canMarkDelivered()) {
+          <button
+            tuiButton
+            appearance="secondary"
+            size="m"
+            iconStart="@tui.circle-check"
+            type="button"
+            [disabled]="busy()"
+            (click)="advance('Delivered')"
+          >
+            Mark delivered
+          </button>
+        }
+        @if (canCancel()) {
+          <button
+            tuiButton
+            appearance="outline-destructive"
+            size="m"
+            iconStart="@tui.ban"
+            type="button"
+            [disabled]="busy()"
+            (click)="cancelOrder()"
+          >
+            Cancel order
+          </button>
+        }
+      </div>
     </app-page-header>
 
-
-    <section tuiCardLarge appearance="outline-grayscale">
-      <tui-stepper [activeItemIndex]="step">
-        @for (s of ORDER_STATUSES; track s; let i = $index) {
-          <button disabled class="step" tuiStep [stepState]="i < step  ? 'pass' : 'normal'">{{ s }}</button>
+    @if (actionError()) {
+      <div tuiNotification appearance="negative" size="m">
+        {{ actionError() }}
+        @if (allowedTransitions().length) {
+          <div class="allowed">
+            <span>Allowed next statuses:</span>
+            @for (status of allowedTransitions(); track status) {
+              <span tuiBadge appearance="neutral" size="s">{{ labelFor(status) }}</span>
+            }
+          </div>
         }
-      </tui-stepper>
-    </section>
+      </div>
+    }
+
+    @if (order.status === 'Cancelled') {
+      <div tuiNotification appearance="negative" size="m">
+        This order was cancelled and its reserved stock was released.
+      </div>
+    } @else {
+      @if (order.status === 'Preparing' && !shipment()) {
+        <div tuiNotification appearance="warning" size="m">
+          Book a shipment before marking this order as shipped.
+        </div>
+      }
+
+      <section tuiCardLarge appearance="outline-grayscale">
+        <tui-stepper [activeItemIndex]="statusStep()">
+          @for (status of statuses; track status; let i = $index) {
+            <button
+              disabled
+              class="step"
+              tuiStep
+              [stepState]="i < statusStep() ? 'pass' : 'normal'"
+            >
+              {{ statusLabel(status) }}
+            </button>
+          }
+        </tui-stepper>
+      </section>
+    }
 
     <div class="grid-3">
       <section tuiCardLarge appearance="outline-grayscale" class="span-2">
-        <header tuiHeader="h5"><h3 tuiTitle>Order lines</h3></header>
-        <app-line-items-editor
-          [items]="order.lines"
-          [showDiscount]="true"
-          [total]="order.totalAmount"
-          [view]="true"
-        />
+        <header tuiHeader="h5"><h3 tuiTitle>Line items</h3></header>
+        <table tuiTable size="m">
+          <thead>
+            <tr>
+              <th tuiTh>Product</th>
+              <th tuiTh>SKU</th>
+              <th tuiTh class="num">Quantity</th>
+              <th tuiTh class="num">Unit price</th>
+              <th tuiTh class="num">Discount</th>
+              <th tuiTh class="num">Line total</th>
+            </tr>
+          </thead>
+          <tbody tuiTbody>
+            @for (line of order.lines; track line.id) {
+              <tr>
+                <td tuiTd>{{ line.productName }}</td>
+                <td tuiTd>
+                  <code>{{ line.sku }}</code>
+                </td>
+                <td tuiTd class="num">{{ line.quantity }}</td>
+                <td tuiTd class="num">{{ line.unitPrice | number: '1.2-2' }}</td>
+                <td tuiTd class="num">{{ line.discount | number: '1.2-2' }}</td>
+                <td tuiTd class="num">
+                  {{ lineTotal(line.quantity, line.unitPrice, line.discount) | number: '1.2-2' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <div class="total">
+          <span class="muted">Total</span>
+          <strong>{{ order.totalAmount | number: '1.2-2' }}</strong>
+        </div>
       </section>
 
       <section tuiCardLarge appearance="outline-grayscale">
-        <header tuiHeader="h5"><h3 tuiTitle>Details</h3></header>
+        <header tuiHeader="h5"><h3 tuiTitle>Summary</h3></header>
         <dl class="dl">
           <dt>Status</dt>
+          <dd><app-status-badge [status]="statusLabel(order.status)" /></dd>
+          <dt>Order</dt>
           <dd>
-            <app-status-badge [status]="order.status" />
+            <code>{{ order.id }}</code>
           </dd>
           <dt>Showroom</dt>
           <dd>
             <a tuiLink [routerLink]="['/showrooms', order.showroomId]">{{ order.showroomName }}</a>
           </dd>
-          <dt>Payment</dt>
-          <dd>{{ order.paymentMethod }}</dd>
+          <dt>Warehouse</dt>
+          <dd>{{ warehouseLabel() }}</dd>
+          <dt>Order date</dt>
+          <dd>{{ order.orderDate }}</dd>
+          <dt>Payment method</dt>
+          <dd>{{ paymentLabel(order.paymentMethod) }}</dd>
+          <dt>Governorate</dt>
+          <dd>{{ governorateLabel(order.shippingGovernorate) }}</dd>
           <dt>Ship to</dt>
           <dd>{{ order.shippingAddress }}</dd>
+          <dt>Notes</dt>
+          <dd>{{ order.notes ?? '—' }}</dd>
           <dt>Invoice</dt>
-          <dd><a tuiLink [routerLink]="['/invoices',order.invoiceId]">{{ order.invoiceId }}</a></dd>
+          <dd>
+            @if (order.invoiceId) {
+              <a tuiLink [routerLink]="['/invoices', order.invoiceId]">{{ order.invoiceId }}</a>
+            } @else {
+              —
+            }
+          </dd>
+          <dt>Version</dt>
+          <dd>{{ order.version }}</dd>
         </dl>
       </section>
     </div>
+
+    @if (shipment(); as shipment) {
+      <section tuiCardLarge appearance="outline-grayscale">
+        <header tuiHeader="h5"><h3 tuiTitle>Shipment</h3></header>
+        <div class="grid-2">
+          <dl class="dl">
+            <dt>Tracking number</dt>
+            <dd>
+              <code>{{ shipment.trackingNumber }}</code>
+            </dd>
+            <dt>Status</dt>
+            <dd><app-status-badge [status]="shipment.status" /></dd>
+            <dt>Governorate</dt>
+            <dd>{{ governorateLabel(shipment.governorate) }}</dd>
+            <dt>Total cost</dt>
+            <dd>{{ shipment.totalCost | number: '1.2-2' }}</dd>
+            <dt>Booked at</dt>
+            <dd>{{ shipment.bookedAt | date: 'medium' }}</dd>
+            @if (shipment.cancelledAt) {
+              <dt>Cancelled at</dt>
+              <dd>{{ shipment.cancelledAt | date: 'medium' }}</dd>
+            }
+          </dl>
+        </div>
+
+        <table tuiTable size="m">
+          <thead>
+            <tr>
+              <th tuiTh>Carrier</th>
+              <th tuiTh>Plate</th>
+              <th tuiTh>Driver phone</th>
+              <th tuiTh class="num">Price</th>
+            </tr>
+          </thead>
+          <tbody tuiTbody>
+            @for (vehicle of shipment.vehicles; track $index) {
+              <tr>
+                <td tuiTd>{{ vehicle.carrierName }}</td>
+                <td tuiTd>{{ vehicle.plateNumber ?? '—' }}</td>
+                <td tuiTd>{{ vehicle.driverPhone ?? '—' }}</td>
+                <td tuiTd class="num">{{ vehicle.price | number: '1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+
+    <section tuiCardLarge appearance="outline-grayscale">
+      <header tuiHeader="h5"><h3 tuiTitle>Status history</h3></header>
+      @if (history().length === 0) {
+        <p class="muted">No status changes recorded yet.</p>
+      } @else {
+        <table tuiTable size="m">
+          <thead>
+            <tr>
+              <th tuiTh>When</th>
+              <th tuiTh>Change</th>
+              <th tuiTh>By</th>
+              <th tuiTh>Reason</th>
+            </tr>
+          </thead>
+          <tbody tuiTbody>
+            @for (entry of history(); track $index) {
+              <tr>
+                <td tuiTd>{{ entry.changedAt | date: 'medium' }}</td>
+                <td tuiTd>
+                  @if (entry.fromStatus) {
+                    <span class="muted">{{ statusLabel(entry.fromStatus) }} → </span>
+                  } @else {
+                    <span class="muted">Created → </span>
+                  }
+                  <app-status-badge [status]="statusLabel(entry.toStatus)" size="s" />
+                </td>
+                <td tuiTd>{{ entry.changedByName ?? 'System' }}</td>
+                <td tuiTd>{{ entry.reason ?? '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
   }
 </div>

@@ -1,100 +1,374 @@
-import { Component, inject, input, signal } from '@angular/core';
-import { PageHeader } from '@shared/components/page-header/page-header';
-import { StatusBadge } from '@shared/components/status-badge/status-badge';
-import { UI } from '@shared/ui';
-import { TUI_CONFIRM } from '@taiga-ui/kit';
-import { filter, switchMap } from 'rxjs';
-import { toApiErrorResponse } from '@core/utils/api-error.util';
-import { OrdersService } from '../data/orders.service';
+import { DatePipe } from '@angular/common';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { TuiDialogService } from '@taiga-ui/core';
+import { TUI_CONFIRM } from '@taiga-ui/kit';
+import { PolymorpheusComponent } from '@taiga-ui/polymorpheus';
+import { Observable, catchError, filter, forkJoin, map, of, switchMap } from 'rxjs';
+import { PERMISSION } from '@core/auth/permissions';
+import { PermissionService } from '@core/auth/permission.service';
 import { AlertService } from '@core/services/alert.service';
+import { toApiErrorResponse } from '@core/utils/api-error.util';
+import { ErrorState } from '@shared/components/error-state/error-state';
+import { PageHeader } from '@shared/components/page-header/page-header';
 import { PageLoader } from '@shared/components/page-loader/page-loader';
-import { ORDER_STATUSES } from '@shared/data/labels';
-import { OrderDetails } from '../data/models';
-import { LineItemsEditor } from '@shared/components/line-items-editor/line-items-editor';
-import { ProductsService } from '../../products/data/products.service';
+import { StatusBadge } from '@shared/components/status-badge/status-badge';
+import {
+  GOVERNORATE_LABELS,
+  Governorate,
+  ORDER_STATUSES,
+  ORDER_STATUS_LABELS,
+  OrderStatus,
+  PAYMENT_METHOD_LABELS,
+  PaymentMethod,
+} from '@shared/data/labels';
+import { UI } from '@shared/ui';
+import { Warehouse } from '../../warehouses/data/models';
+import { WarehousesService } from '../../warehouses/data/warehouses.service';
+import { Shipment } from '../../shipping/data/models';
+import { ShippingService } from '../../shipping/data/shipping.service';
+import { ShipmentDialog, ShipmentDialogData } from '../../shipping/shipment-dialog/shipment-dialog';
+import { OrderDetails, OrderStatusChange } from '../data/models';
+import { OrdersService } from '../data/orders.service';
+import { ReasonDialog, ReasonDialogData } from '../reason-dialog/reason-dialog';
 
 @Component({
   selector: 'app-order-detail',
-  imports: [...UI, PageHeader, StatusBadge, PageLoader, LineItemsEditor],
+  imports: [...UI, DatePipe, PageHeader, StatusBadge, PageLoader, ErrorState],
   templateUrl: './order-detail.html',
   styles: `
-    :host {
-      .step {
-        opacity: 1;
-      }
+    .dl {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0.5rem 1rem;
+    }
+    .dl dt {
+      color: var(--tui-text-secondary);
+    }
+    .dl dd {
+      margin: 0;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .total {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+    .muted {
+      color: var(--tui-text-secondary);
+    }
+    .allowed {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      margin-top: 0.5rem;
     }
   `,
 })
 export class OrderDetail {
   private readonly service = inject(OrdersService);
-  private readonly productService = inject(ProductsService);
+  private readonly shippingService = inject(ShippingService);
+  private readonly warehousesService = inject(WarehousesService);
+  private readonly permissions = inject(PermissionService);
   private readonly dialogs = inject(TuiDialogService);
   private readonly alert = inject(AlertService);
+
   readonly id = input.required<string>();
-  protected readonly tab = signal(0);
-  protected order = signal<OrderDetails | null>(null);
-  protected readonly ORDER_STATUSES = ORDER_STATUSES;
-  protected readonly loading = signal<boolean>(false);
 
-  ngOnInit() {
-    this.load();
-  }
+  protected readonly order = signal<OrderDetails | null>(null);
+  protected readonly history = signal<OrderStatusChange[]>([]);
+  protected readonly shipment = signal<Shipment | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly error = signal<string | null>(null);
+  protected readonly actionError = signal<string | null>(null);
+  protected readonly allowedTransitions = signal<string[]>([]);
+  protected readonly busy = signal(false);
+  protected readonly statuses = ORDER_STATUSES.filter((status) => status !== 'Cancelled');
+  protected readonly warehouses = toSignal(
+    this.warehousesService.list({ page: 1, pageSize: 100 }).pipe(
+      map((r) => r.items),
+      catchError(() => of([] as Warehouse[])),
+    ),
+    { initialValue: [] as Warehouse[] },
+  );
 
-  load() {
-    this.loading.set(true);
-    this.service.getById(this.id()).subscribe({
-      next: (data) => {
-        this.order.set(data);
-        this.loading.set(false);
-      },
-      error: (err: any) => {
-        this.loading.set(false);
-        console.log(err);
-      },
+  private loadedId: string | null = null;
+
+  protected readonly heading = computed(() => {
+    const order = this.order();
+    return order ? `Order #${order.id.slice(0, 8)}` : 'Order';
+  });
+
+  protected readonly canEdit = computed(() => {
+    const order = this.order();
+    return !!order && order.status === 'Draft' && this.permissions.has(PERMISSION.ordersWrite);
+  });
+  protected readonly canSubmit = computed(() => {
+    const order = this.order();
+    return !!order && order.status === 'Draft' && this.permissions.has(PERMISSION.ordersCreate);
+  });
+  protected readonly canReview = computed(() => {
+    const order = this.order();
+    return (
+      !!order &&
+      order.status === 'PendingApproval' &&
+      this.permissions.has(PERMISSION.ordersApproveDiscount)
+    );
+  });
+  protected readonly canCancel = computed(() => {
+    const order = this.order();
+    return (
+      !!order &&
+      ['Draft', 'PendingApproval', 'Confirmed', 'Preparing'].includes(order.status) &&
+      this.permissions.has(PERMISSION.ordersWrite)
+    );
+  });
+  protected readonly canBookShipment = computed(() => {
+    const order = this.order();
+    return (
+      !!order &&
+      ['Confirmed', 'Preparing'].includes(order.status) &&
+      !this.shipment() &&
+      this.permissions.has(PERMISSION.shipmentsBook)
+    );
+  });
+  protected readonly canMarkPreparing = computed(() => {
+    const order = this.order();
+    return (
+      !!order && order.status === 'Confirmed' && this.permissions.has(PERMISSION.ordersUpdateStatus)
+    );
+  });
+  protected readonly canMarkShipped = computed(() => {
+    const order = this.order();
+    return (
+      !!order &&
+      order.status === 'Preparing' &&
+      this.shipment()?.status === 'Booked' &&
+      this.permissions.has(PERMISSION.ordersUpdateStatus)
+    );
+  });
+  protected readonly canMarkDelivered = computed(() => {
+    const order = this.order();
+    return (
+      !!order && order.status === 'Shipped' && this.permissions.has(PERMISSION.ordersUpdateStatus)
+    );
+  });
+  protected readonly statusStep = computed(() => {
+    const order = this.order();
+    return order ? ORDER_STATUSES.indexOf(order.status) : 0;
+  });
+
+  constructor() {
+    effect(() => {
+      const id = this.id();
+      if (!id || id === this.loadedId) return;
+      this.loadedId = id;
+      this.load();
     });
   }
 
-  protected cancelOrder(id: string): void {
-    this.dialogs
-      .open<boolean>(TUI_CONFIRM, {
-        label: 'Cancel Order ?',
-        size: 's',
-        data: { content: 'The order will be cancel.', yes: 'Cancel', no: 'Back' },
-      })
+  protected load(): void {
+    const id = this.id();
+    if (!id) return;
+
+    this.loading.set(true);
+    this.error.set(null);
+
+    this.service
+      .getById(id)
       .pipe(
-        filter(Boolean),
-        switchMap(() => this.service.delete(id)),
+        switchMap((order) =>
+          forkJoin({
+            order: of(order),
+            history: this.service
+              .getHistory(id)
+              .pipe(catchError(() => of([] as OrderStatusChange[]))),
+            shipment: this.shippingService.getShipment(id).pipe(catchError(() => of(null))),
+          }),
+        ),
       )
       .subscribe({
-        next: () => {
-          this.alert.success('Order canceled.');
+        next: ({ order, history, shipment }) => {
+          this.order.set(order);
+          this.history.set(history);
+          this.shipment.set(shipment);
+          this.loading.set(false);
         },
-        error: (e) => this.alert.error(toApiErrorResponse(e).message),
+        error: (e) => {
+          this.error.set(toApiErrorResponse(e).message);
+          this.loading.set(false);
+        },
       });
   }
 
-  protected updateStatus(id: string, status: string): void {
+  protected submitOrder(): void {
+    const order = this.order();
+    if (!order) return;
+    this.run(this.service.submit(order.id, order.version), 'Order submitted.');
+  }
+
+  protected approveOrder(): void {
+    const order = this.order();
+    if (!order) return;
+
     this.dialogs
       .open<boolean>(TUI_CONFIRM, {
-        label: 'Update Order status ?',
+        label: 'Approve order',
         size: 's',
         data: {
-          content: `Are you sure you want to update the order status to ${status}.`,
-          yes: 'Update',
-          no: 'Cancel',
+          content: 'Approve this order, including any discount that needed review?',
+          yes: 'Approve',
+          no: 'Back',
         },
       })
-      .pipe(
-        filter(Boolean),
-        switchMap(() => this.service.updateStatus(id, { status })),
-      )
-      .subscribe({
-        next: (res) => {
-          this.order.update((o) => (o ? { ...o, status: res.status } : o));
-          this.alert.success('Order status updated.');
-        },
-        error: (e) => this.alert.error(toApiErrorResponse(e).message),
+      .pipe(filter(Boolean))
+      .subscribe(() => {
+        this.run(this.service.approve(order.id, order.version), 'Order approved.');
       });
+  }
+
+  protected rejectOrder(): void {
+    const order = this.order();
+    if (!order) return;
+
+    this.dialogs
+      .open<string>(new PolymorpheusComponent(ReasonDialog), {
+        label: 'Reject order',
+        size: 's',
+        data: {
+          message: 'Rejecting this order cancels it and releases the reserved stock.',
+          confirmLabel: 'Reject order',
+        } satisfies ReasonDialogData,
+      })
+      .pipe(filter((reason): reason is string => typeof reason === 'string' && !!reason))
+      .subscribe((reason) => {
+        this.run(this.service.reject(order.id, order.version, reason), 'Order rejected.');
+      });
+  }
+
+  protected cancelOrder(): void {
+    const order = this.order();
+    if (!order) return;
+
+    this.dialogs
+      .open<string>(new PolymorpheusComponent(ReasonDialog), {
+        label: 'Cancel order',
+        size: 's',
+        data: {
+          message:
+            'Cancelling releases the reserved stock and cancels any booked shipment for this order.',
+          confirmLabel: 'Cancel order',
+        } satisfies ReasonDialogData,
+      })
+      .pipe(filter((reason): reason is string => typeof reason === 'string' && !!reason))
+      .subscribe((reason) => {
+        this.run(this.service.cancel(order.id, order.version, reason), 'Order cancelled.');
+      });
+  }
+
+  protected advance(status: OrderStatus): void {
+    const order = this.order();
+    if (!order) return;
+
+    this.run(
+      this.service.updateStatus(order.id, order.version, { status }),
+      `Order moved to ${this.statusLabel(status)}.`,
+    );
+  }
+
+  protected bookShipment(): void {
+    const order = this.order();
+    if (!order || !order.shippingGovernorate) {
+      this.actionError.set('Set the order shipping governorate before booking a shipment.');
+      return;
+    }
+
+    this.dialogs
+      .open<Shipment>(new PolymorpheusComponent(ShipmentDialog), {
+        label: 'Book shipment',
+        size: 'l',
+        data: {
+          orderId: order.id,
+          showroomName: order.showroomName,
+          governorate: order.shippingGovernorate,
+        } satisfies ShipmentDialogData,
+      })
+      .pipe(filter((shipment): shipment is Shipment => !!shipment))
+      .subscribe(() => {
+        this.alert.success('Shipment booked.');
+        this.load();
+      });
+  }
+
+  protected statusLabel(status: OrderStatus): string {
+    return ORDER_STATUS_LABELS[status];
+  }
+
+  protected labelFor(value: string): string {
+    return ORDER_STATUS_LABELS[value as OrderStatus] ?? value;
+  }
+
+  protected paymentLabel(method: PaymentMethod): string {
+    return PAYMENT_METHOD_LABELS[method];
+  }
+
+  protected governorateLabel(governorate: Governorate | null): string {
+    return governorate ? GOVERNORATE_LABELS[governorate] : '—';
+  }
+
+  protected warehouseLabel(): string {
+    const warehouse = this.warehouses().find((item) => item.id === this.order()?.warehouseId);
+    return warehouse ? `${warehouse.code} · ${warehouse.name}` : '—';
+  }
+
+  protected lineTotal(quantity: number, unitPrice: number, discount: number): number {
+    return quantity * unitPrice - discount;
+  }
+
+  private run(request: Observable<unknown>, success: string): void {
+    if (this.busy()) return;
+
+    this.busy.set(true);
+    this.actionError.set(null);
+    this.allowedTransitions.set([]);
+
+    request.subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.alert.success(success);
+        this.load();
+      },
+      error: (e) => this.onActionError(e),
+    });
+  }
+
+  private onActionError(error: unknown): void {
+    const api = toApiErrorResponse(error);
+    this.busy.set(false);
+
+    if (api.code === 'order_changed' || api.status === 428) {
+      this.actionError.set(`${api.message} The latest version has been loaded.`);
+      this.alert.error(api.message);
+      this.load();
+      return;
+    }
+
+    if (api.code === 'invalid_transition') {
+      const allowed = api.extensions?.['allowedTransitions'];
+      this.allowedTransitions.set(
+        Array.isArray(allowed)
+          ? allowed.filter((status): status is string => typeof status === 'string')
+          : [],
+      );
+    }
+
+    this.actionError.set(api.message);
+    this.alert.error(api.message);
   }
 }

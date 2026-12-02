@@ -241,20 +241,20 @@ concurrency and shipment booking.
 
 **Backlog**
 
-- [ ] **ORD-01/02/10** Orders list/filter (`status`, `showroomId`, dates), detail,
+- [x] **ORD-01/02/10** Orders list/filter (`status`, `showroomId`, dates), detail,
       history. Remove `customerId`; use showroom naming.
-- [ ] **ORD-03** Create order: showroom, warehouse, payment method, shipping address,
+- [x] **ORD-03** Create order: showroom, warehouse, payment method, shipping address,
       **governorate** (27), lines (`productId`, `quantity`, discount **amount**),
       notes; render structured stock-shortage 409 per line.
-- [ ] **ORD-04** Edit draft: payment method, address, governorate, notes + `If-Match`.
-- [ ] **ORD-05…09** Submit (discount threshold → PendingApproval), approve, reject
+- [x] **ORD-04** Edit draft: payment method, address, governorate, notes + `If-Match`.
+- [x] **ORD-05…09** Submit (discount threshold → PendingApproval), approve, reject
       (reason), status moves (Preparing/Shipped/Delivered), cancel (reason).
       Derive available actions from status + permission + shipment presence.
-- [ ] **ORD-11/12** Send `If-Match: "<version>"` on every mutation; handle 428 and
+- [x] **ORD-11/12** Send `If-Match: "<version>"` on every mutation; handle 428 and
       409 `order_changed` with reload; render `allowedTransitions` from 409.
-- [ ] **SHP-05/06** Book shipment (dialog from order detail, multiple vehicles, plate /
+- [x] **SHP-05/06** Book shipment (dialog from order detail, multiple vehicles, plate /
       driver phone) and view shipment (tracking, snapshotted prices).
-- [ ] Remove `MOCK_ORDER_STATUSES`; delete the non-existent "delete order" action.
+- [x] Remove `MOCK_ORDER_STATUSES`; delete the non-existent "delete order" action.
 
 **Exit demo:** create an order with a >10% line discount → submit → PendingApproval →
 approve → Preparing → book shipment → Shipped → Delivered. A second tab edits the same

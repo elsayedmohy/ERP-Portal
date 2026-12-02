@@ -1,12 +1,13 @@
 import { inject, Service } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ApiService } from '@core/http/api.service';
+import { ApiService, ifMatch } from '@core/http/api.service';
 import { PagedResult } from '../../models';
 import {
   CreateOrderRequest,
   Order,
   OrderDetails,
   OrderQuery,
+  OrderStatusChange,
   UpdateOrderRequest,
   UpdateOrderStatusRequest,
 } from './models';
@@ -16,26 +17,42 @@ export class OrdersService {
   private readonly api = inject(ApiService);
 
   list(query: OrderQuery): Observable<PagedResult<Order>> {
-    return this.api.get<PagedResult<Order>>(`orders`, { params: query });
+    return this.api.get<PagedResult<Order>>('orders', { params: query });
   }
 
   getById(id: string): Observable<OrderDetails> {
     return this.api.get<OrderDetails>(`orders/${id}`);
   }
 
-  create(payload: CreateOrderRequest): Observable<Order> {
-    return this.api.post<Order>('orders', payload);
+  getHistory(id: string): Observable<OrderStatusChange[]> {
+    return this.api.get<OrderStatusChange[]>(`orders/${id}/history`);
   }
 
-  update(id: string, payload: UpdateOrderRequest): Observable<Order> {
-    return this.api.put<Order>(`orders/${id}`, payload);
+  create(payload: CreateOrderRequest): Observable<OrderDetails> {
+    return this.api.post<OrderDetails>('orders', payload);
   }
 
-  updateStatus(id: string, payload: UpdateOrderStatusRequest): Observable<Order> {
-    return this.api.patch<Order>(`orders/${id}/status`, payload);
+  update(id: string, version: number, payload: UpdateOrderRequest): Observable<Order> {
+    return this.api.put<Order>(`orders/${id}`, payload, { headers: ifMatch(version) });
   }
 
-  delete(id: string): any {
-    return this.api.delete<any>(`orders/${id}`);
+  updateStatus(id: string, version: number, payload: UpdateOrderStatusRequest): Observable<Order> {
+    return this.api.patch<Order>(`orders/${id}/status`, payload, { headers: ifMatch(version) });
+  }
+
+  submit(id: string, version: number): Observable<Order> {
+    return this.api.post<Order>(`orders/${id}/submit`, undefined, { headers: ifMatch(version) });
+  }
+
+  approve(id: string, version: number): Observable<Order> {
+    return this.api.post<Order>(`orders/${id}/approve`, undefined, { headers: ifMatch(version) });
+  }
+
+  reject(id: string, version: number, reason: string): Observable<Order> {
+    return this.api.post<Order>(`orders/${id}/reject`, { reason }, { headers: ifMatch(version) });
+  }
+
+  cancel(id: string, version: number, reason: string): Observable<Order> {
+    return this.api.post<Order>(`orders/${id}/cancel`, { reason }, { headers: ifMatch(version) });
   }
 }

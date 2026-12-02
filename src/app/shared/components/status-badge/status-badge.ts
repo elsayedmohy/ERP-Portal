@@ -2,7 +2,6 @@ import { Component, computed, input } from '@angular/core';
 import { TuiBadge, TuiStatus } from '@taiga-ui/kit';
 
 const APPEARANCE: Record<string, string> = {
-  // positive
   Active: 'positive',
   Completed: 'positive',
   Delivered: 'positive',
@@ -12,25 +11,24 @@ const APPEARANCE: Record<string, string> = {
   Succeeded: 'positive',
   Enabled: 'positive',
   Available: 'positive',
-  // in progress / info
   Confirmed: 'info',
+  Preparing: 'info',
   Shipped: 'info',
+  Booked: 'info',
   Sent: 'info',
   InProgress: 'info',
   Running: 'info',
-  // warning
   Pending: 'warning',
+  PendingApproval: 'warning',
   OnHold: 'warning',
   High: 'warning',
   Medium: 'warning',
-  // negative
   Cancelled: 'negative',
   Overdue: 'negative',
   Blocked: 'negative',
   Failed: 'negative',
   Unavailable: 'negative',
   Urgent: 'negative',
-  // neutral
   Draft: 'neutral',
   Planned: 'neutral',
   ToDo: 'neutral',

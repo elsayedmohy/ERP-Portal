@@ -37,7 +37,6 @@ export const MOCK_TAX_RATES = ['0%', '5%', '10%', '14%'];
 export const MOCK_PROJECT_STATUSES = ['Planned', 'Active', 'OnHold', 'Completed'];
 export const MOCK_TASK_STATUSES = ['ToDo', 'InProgress', 'Blocked', 'Done'];
 export const MOCK_TASK_PRIORITIES = ['Low', 'Medium', 'High', 'Urgent'];
-export const MOCK_ORDER_STATUSES = ['Pending', 'Confirmed', 'Shipped', 'Delivered'];
 export const MOCK_PO_STATUSES = ['Pending', 'Received', 'Cancelled'];
 export const MOCK_INVOICE_STATUSES = ['Draft', 'Sent', 'Paid', 'Overdue'];
 export const MOCK_AUTOMATION_TRIGGERS = ['InventoryBelowReorderLevel', 'InvoiceOverdue'];
