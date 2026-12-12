@@ -1,10 +1,10 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, OnDestroy, computed, effect, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TuiDialogService } from '@taiga-ui/core';
 import { TUI_CONFIRM } from '@taiga-ui/kit';
 import { PolymorpheusComponent } from '@taiga-ui/polymorpheus';
-import { Observable, catchError, filter, forkJoin, map, of, switchMap } from 'rxjs';
+import { Observable, catchError, filter, finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { PERMISSION } from '@core/auth/permissions';
 import { PermissionService } from '@core/auth/permission.service';
 import { AlertService } from '@core/services/alert.service';
@@ -14,6 +14,8 @@ import { PageHeader } from '@shared/components/page-header/page-header';
 import { PageLoader } from '@shared/components/page-loader/page-loader';
 import { StatusBadge } from '@shared/components/status-badge/status-badge';
 import {
+  CHECKOUT_STATUS_LABELS,
+  CheckoutStatus,
   GOVERNORATE_LABELS,
   Governorate,
   ORDER_STATUSES,
@@ -28,7 +30,12 @@ import { WarehousesService } from '../../warehouses/data/warehouses.service';
 import { Shipment } from '../../shipping/data/models';
 import { ShippingService } from '../../shipping/data/shipping.service';
 import { ShipmentDialog, ShipmentDialogData } from '../../shipping/shipment-dialog/shipment-dialog';
-import { OrderDetails, OrderStatusChange } from '../data/models';
+import {
+  CheckoutDialog,
+  CheckoutDialogData,
+  CheckoutDialogResult,
+} from '../checkout-dialog/checkout-dialog';
+import { Checkout, OrderDetails, OrderStatusChange } from '../data/models';
 import { OrdersService } from '../data/orders.service';
 import { ReasonDialog, ReasonDialogData } from '../reason-dialog/reason-dialog';
 
@@ -71,7 +78,7 @@ import { ReasonDialog, ReasonDialogData } from '../reason-dialog/reason-dialog';
     }
   `,
 })
-export class OrderDetail {
+export class OrderDetail implements OnDestroy {
   private readonly service = inject(OrdersService);
   private readonly shippingService = inject(ShippingService);
   private readonly warehousesService = inject(WarehousesService);
@@ -84,11 +91,14 @@ export class OrderDetail {
   protected readonly order = signal<OrderDetails | null>(null);
   protected readonly history = signal<OrderStatusChange[]>([]);
   protected readonly shipment = signal<Shipment | null>(null);
+  protected readonly checkout = signal<Checkout | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly actionError = signal<string | null>(null);
   protected readonly allowedTransitions = signal<string[]>([]);
   protected readonly busy = signal(false);
+  protected readonly checking = signal(false);
+  protected readonly checkoutNow = signal(Date.now());
   protected readonly statuses = ORDER_STATUSES.filter((status) => status !== 'Cancelled');
   protected readonly warehouses = toSignal(
     this.warehousesService.list({ page: 1, pageSize: 100 }).pipe(
@@ -99,6 +109,11 @@ export class OrderDetail {
   );
 
   private loadedId: string | null = null;
+  private checkoutTimer: ReturnType<typeof setInterval> | null = null;
+  private pollingCheckout = false;
+  private readonly onVisibilityChange = (): void => {
+    if (document.visibilityState === 'visible') this.pollCheckout();
+  };
 
   protected readonly heading = computed(() => {
     const order = this.order();
@@ -138,6 +153,30 @@ export class OrderDetail {
       this.permissions.has(PERMISSION.shipmentsBook)
     );
   });
+  protected readonly activeCheckout = computed(() => this.checkout()?.status === 'AwaitingPayment');
+  protected readonly canStartCheckout = computed(() => {
+    const order = this.order();
+    return (
+      !!order &&
+      !order.invoiceId &&
+      ['Draft', 'Confirmed'].includes(order.status) &&
+      !this.activeCheckout() &&
+      this.permissions.has(PERMISSION.ordersCheckout)
+    );
+  });
+  protected readonly checkoutRemaining = computed(() => {
+    const checkout = this.checkout();
+    if (!checkout || checkout.status !== 'AwaitingPayment') return 0;
+    const expiresAt = Date.parse(checkout.expiresAt);
+    return Number.isNaN(expiresAt) ? 0 : Math.max(0, expiresAt - this.checkoutNow());
+  });
+  protected readonly checkoutRemainingLabel = computed(() => {
+    const seconds = Math.ceil(this.checkoutRemaining() / 1000);
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  });
+  protected readonly checkoutExpired = computed(
+    () => this.activeCheckout() && this.checkoutRemaining() <= 0,
+  );
   protected readonly canMarkPreparing = computed(() => {
     const order = this.order();
     return (
@@ -173,10 +212,15 @@ export class OrderDetail {
     });
   }
 
+  ngOnDestroy(): void {
+    this.stopCheckoutTicker();
+  }
+
   protected load(): void {
     const id = this.id();
     if (!id) return;
 
+    this.stopCheckoutTicker();
     this.loading.set(true);
     this.error.set(null);
 
@@ -190,15 +234,21 @@ export class OrderDetail {
               .getHistory(id)
               .pipe(catchError(() => of([] as OrderStatusChange[]))),
             shipment: this.shippingService.getShipment(id).pipe(catchError(() => of(null))),
+            checkout: this.service
+              .getCheckout(id)
+              .pipe(catchError(() => of<Checkout | null>(null))),
           }),
         ),
       )
       .subscribe({
-        next: ({ order, history, shipment }) => {
+        next: ({ order, history, shipment, checkout }) => {
           this.order.set(order);
           this.history.set(history);
           this.shipment.set(shipment);
+          this.checkout.set(checkout);
+          this.checkoutNow.set(Date.now());
           this.loading.set(false);
+          this.startCheckoutTicker();
         },
         error: (e) => {
           this.error.set(toApiErrorResponse(e).message);
@@ -306,6 +356,43 @@ export class OrderDetail {
       });
   }
 
+  protected startCheckout(): void {
+    const order = this.order();
+    if (!order) return;
+
+    if (!order.shippingGovernorate) {
+      this.actionError.set('Set the order shipping governorate before starting a checkout.');
+      this.alert.error('Set the order shipping governorate before starting a checkout.');
+      return;
+    }
+
+    this.dialogs
+      .open<CheckoutDialogResult | undefined>(new PolymorpheusComponent(CheckoutDialog), {
+        label: 'Checkout & pay',
+        size: 'l',
+        data: {
+          orderId: order.id,
+          orderVersion: order.version,
+          showroomName: order.showroomName,
+          governorate: order.shippingGovernorate,
+        } satisfies CheckoutDialogData,
+      })
+      .pipe(finalize(() => this.load()))
+      .subscribe((result) => {
+        if (result?.outcome === 'AwaitingPayment') {
+          this.alert.success('Checkout started. Complete the payment to confirm the order.');
+        }
+      });
+  }
+
+  protected checkCheckout(): void {
+    this.pollCheckout(true);
+  }
+
+  protected checkoutStatusLabel(status: CheckoutStatus): string {
+    return CHECKOUT_STATUS_LABELS[status];
+  }
+
   protected statusLabel(status: OrderStatus): string {
     return ORDER_STATUS_LABELS[status];
   }
@@ -329,6 +416,58 @@ export class OrderDetail {
 
   protected lineTotal(quantity: number, unitPrice: number, discount: number): number {
     return quantity * unitPrice - discount;
+  }
+
+  private startCheckoutTicker(): void {
+    this.stopCheckoutTicker();
+    const checkout = this.checkout();
+    if (!checkout || checkout.status !== 'AwaitingPayment') return;
+
+    this.checkoutNow.set(Date.now());
+    let ticks = 0;
+    this.checkoutTimer = setInterval(() => {
+      this.checkoutNow.set(Date.now());
+      ticks += 1;
+      if (ticks % 5 === 0) this.pollCheckout();
+    }, 1000);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+  }
+
+  private stopCheckoutTicker(): void {
+    if (this.checkoutTimer !== null) {
+      clearInterval(this.checkoutTimer);
+      this.checkoutTimer = null;
+    }
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
+  }
+
+  private pollCheckout(manual = false): void {
+    const order = this.order();
+    if (!order || this.pollingCheckout) return;
+
+    this.pollingCheckout = true;
+    if (manual) this.checking.set(true);
+
+    this.service
+      .getCheckout(order.id)
+      .pipe(catchError(() => of<Checkout | null>(null)))
+      .subscribe((checkout) => {
+        this.pollingCheckout = false;
+        this.checking.set(false);
+        if (!checkout) return;
+
+        const previous = this.checkout();
+        this.checkout.set(checkout);
+
+        if (checkout.status === previous?.status) return;
+
+        if (checkout.status === 'Completed') {
+          this.alert.success('Payment received. The order is confirmed.');
+        } else if (checkout.status === 'Expired') {
+          this.alert.error('The payment window ended and the order was cancelled.');
+        }
+        this.load();
+      });
   }
 
   private run(request: Observable<unknown>, success: string): void {

@@ -272,17 +272,17 @@ order → clean 409 `order_changed`. Cancel releases stock and cancels the shipm
 
 **Backlog**
 
-- [ ] **CHK-01** Start checkout from order: pick vehicles from the quote, send
+- [x] **CHK-01** Start checkout from order: pick vehicles from the quote, send
       `If-Match`, handle `AwaitingPayment` vs `AwaitingApproval`.
-- [ ] **CHK-02/03** Checkout panel: status, goods/shipping/total, vehicles, expiry
+- [x] **CHK-02/03** Checkout panel: status, goods/shipping/total, vehicles, expiry
       countdown, `customerMessage`; open the Paymob URL; **poll `GET
       /orders/{id}/checkout` after return** (the redirect is not proof of payment).
-- [ ] **CHK-04** Expiry state after 30 minutes (order cancelled, stock released).
-- [ ] **CHK-05** Handle `not_checkoutable`, `governorate_missing`,
+- [x] **CHK-04** Expiry state after 30 minutes (order cancelled, stock released).
+- [x] **CHK-05** Handle `not_checkoutable`, `governorate_missing`,
       `checkout_in_progress`, and 504 provider timeout ("no money was taken").
-- [ ] **CHK-06** Approval stop: no payment link while `PendingApproval`; restart after
+- [x] **CHK-06** Approval stop: no payment link while `PendingApproval`; restart after
       approval.
-- [ ] Show the latest checkout on the order detail.
+- [x] Show the latest checkout on the order detail.
 
 **Exit demo:** in the Paymob sandbox, start a checkout, pay, and see the checkout become
 Completed with a shipment + invoice. Start another and let it expire. Attempt a second

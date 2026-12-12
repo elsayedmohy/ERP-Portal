@@ -3,11 +3,14 @@ import { Observable } from 'rxjs';
 import { ApiService, ifMatch } from '@core/http/api.service';
 import { PagedResult } from '../../models';
 import {
+  Checkout,
   CreateOrderRequest,
   Order,
   OrderDetails,
   OrderQuery,
   OrderStatusChange,
+  StartCheckoutRequest,
+  StartCheckoutResponse,
   UpdateOrderRequest,
   UpdateOrderStatusRequest,
 } from './models';
@@ -54,5 +57,19 @@ export class OrdersService {
 
   cancel(id: string, version: number, reason: string): Observable<Order> {
     return this.api.post<Order>(`orders/${id}/cancel`, { reason }, { headers: ifMatch(version) });
+  }
+
+  startCheckout(
+    id: string,
+    version: number,
+    payload: StartCheckoutRequest,
+  ): Observable<StartCheckoutResponse> {
+    return this.api.post<StartCheckoutResponse>(`orders/${id}/checkout`, payload, {
+      headers: ifMatch(version),
+    });
+  }
+
+  getCheckout(id: string): Observable<Checkout> {
+    return this.api.get<Checkout>(`orders/${id}/checkout`);
   }
 }

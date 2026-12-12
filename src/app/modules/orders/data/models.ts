@@ -1,5 +1,5 @@
 import { PageQuery, PaymentMethod } from '../../models';
-import type { Governorate, OrderStatus } from '@shared/data/labels';
+import type { CheckoutStatus, Governorate, OrderStatus } from '@shared/data/labels';
 
 export interface OrderQuery extends PageQuery {
   status?: OrderStatus | null;
@@ -81,4 +81,39 @@ export interface StockShortage {
   available: number;
 }
 
-export type { OrderStatus } from '@shared/data/labels';
+export interface CheckoutVehicle {
+  carrierId: string;
+  carrierName: string;
+  price: number;
+}
+
+export interface Checkout {
+  id: string;
+  orderId: string;
+  status: CheckoutStatus;
+  goodsAmount: number;
+  shippingAmount: number;
+  totalAmount: number;
+  checkoutUrl: string | null;
+  expiresAt: string;
+  customerMessage: string | null;
+  vehicles: CheckoutVehicle[];
+}
+
+export interface CheckoutVehicleRequest {
+  carrierId: string;
+}
+
+export interface StartCheckoutRequest {
+  vehicles: CheckoutVehicleRequest[];
+}
+
+export type StartCheckoutOutcome = 'AwaitingPayment' | 'AwaitingApproval';
+
+export interface StartCheckoutResponse {
+  outcome: StartCheckoutOutcome;
+  orderVersion: number;
+  checkout: Checkout | null;
+}
+
+export type { CheckoutStatus, OrderStatus } from '@shared/data/labels';
