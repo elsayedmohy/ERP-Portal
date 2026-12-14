@@ -39,6 +39,19 @@
             Submit
           </button>
         }
+        @if (canStartCheckout()) {
+          <button
+            tuiButton
+            appearance="primary"
+            size="m"
+            iconStart="@tui.credit-card"
+            type="button"
+            [disabled]="busy()"
+            (click)="startCheckout()"
+          >
+            Pay online
+          </button>
+        }
         @if (canReview()) {
           <button
             tuiButton
@@ -247,6 +260,122 @@
         </dl>
       </section>
     </div>
+
+    @if (checkout(); as checkout) {
+      <section tuiCardLarge appearance="outline-grayscale">
+        <header tuiHeader="h5">
+          <h3 tuiTitle>Online checkout</h3>
+          <app-status-badge [status]="checkoutStatusLabel(checkout.status)" />
+        </header>
+
+        <div class="grid-2">
+          <dl class="dl">
+            <dt>Goods</dt>
+            <dd>{{ checkout.goodsAmount | number: '1.2-2' }}</dd>
+            <dt>Shipping</dt>
+            <dd>{{ checkout.shippingAmount | number: '1.2-2' }}</dd>
+            <dt>Total</dt>
+            <dd>
+              <strong>{{ checkout.totalAmount | number: '1.2-2' }}</strong>
+            </dd>
+            <dt>Expires at</dt>
+            <dd>{{ checkout.expiresAt | date: 'medium' }}</dd>
+          </dl>
+
+          @if (activeCheckout()) {
+            <dl class="dl">
+              <dt>Time remaining</dt>
+              <dd>
+                @if (checkoutExpired()) {
+                  <span class="muted">Payment window ended</span>
+                } @else {
+                  <strong>{{ checkoutRemainingLabel() }}</strong>
+                }
+              </dd>
+              <dt>Payment page</dt>
+              <dd>
+                @if (checkout.checkoutUrl) {
+                  <a
+                    tuiButton
+                    appearance="primary"
+                    size="s"
+                    iconStart="@tui.credit-card"
+                    [href]="checkout.checkoutUrl"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    Open payment page
+                  </a>
+                } @else {
+                  <span class="muted">The payment link is not available yet.</span>
+                }
+              </dd>
+              <dt>Status check</dt>
+              <dd>
+                <button
+                  tuiButton
+                  appearance="secondary"
+                  size="s"
+                  iconStart="@tui.refresh-cw"
+                  type="button"
+                  [disabled]="checking()"
+                  (click)="checkCheckout()"
+                >
+                  {{ checking() ? 'Checking…' : 'Check payment status' }}
+                </button>
+              </dd>
+            </dl>
+          }
+        </div>
+
+        <table tuiTable size="m">
+          <thead>
+            <tr>
+              <th tuiTh>Carrier</th>
+              <th tuiTh class="num">Shipping price</th>
+            </tr>
+          </thead>
+          <tbody tuiTbody>
+            @for (vehicle of checkout.vehicles; track $index) {
+              <tr>
+                <td tuiTd>{{ vehicle.carrierName }}</td>
+                <td tuiTd class="num">{{ vehicle.price | number: '1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        @if (checkout.customerMessage) {
+          <div tuiNotification appearance="info" size="m">{{ checkout.customerMessage }}</div>
+        }
+
+        @if (activeCheckout()) {
+          @if (checkoutExpired()) {
+            <div tuiNotification appearance="warning" size="m">
+              The 30-minute payment window has ended. The order will be cancelled and the reserved
+              stock released. Check the payment status or refresh the page for the final state.
+            </div>
+          } @else {
+            <div tuiNotification appearance="warning" size="m">
+              Waiting for payment. Pay in the secure payment page, then return here; this page
+              checks the status automatically. Do not start another checkout while this one is open.
+            </div>
+          }
+        } @else if (checkout.status === 'Completed') {
+          <div tuiNotification appearance="positive" size="m">
+            This checkout was paid and the order is confirmed.
+          </div>
+        } @else if (checkout.status === 'Expired') {
+          <div tuiNotification appearance="negative" size="m">
+            This checkout expired and the order was cancelled.
+          </div>
+        } @else if (checkout.status === 'Failed') {
+          <div tuiNotification appearance="negative" size="m">
+            This checkout did not complete. No money was taken.
+          </div>
+        }
+      </section>
+    }
 
     @if (shipment(); as shipment) {
       <section tuiCardLarge appearance="outline-grayscale">
