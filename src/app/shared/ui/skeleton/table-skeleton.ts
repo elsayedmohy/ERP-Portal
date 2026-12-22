@@ -140,15 +140,6 @@ const TEXT = ['Lorem ipsum', 'Dolor sit amet', 'Consectetur', 'Adipiscing elit',
     .pagination {
       margin-block-start: 0.75rem;
     }
-
-    .sr-only {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-      white-space: nowrap;
-    }
   `,
 })
 export class TableSkeleton {

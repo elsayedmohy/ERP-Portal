@@ -39,8 +39,8 @@
               <input
                 tuiCheckbox
                 type="checkbox"
-                [checked]="isSelected(warehouse.id)"
-                (change)="toggle(warehouse.id, $any($event.target).checked)"
+                [ngModel]="isSelected(warehouse.id)"
+                (ngModelChange)="toggle(warehouse.id, $event)"
               />
               <span>
                 <strong>{{ warehouse.name }}</strong>

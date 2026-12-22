@@ -1,4 +1,11 @@
-<form [formGroup]="form" novalidate (submit)="submit()" tuiCardLarge appearance="floating" tuiForm="l" >
+<form
+  [formGroup]="form"
+  novalidate
+  (submit)="submit()"
+  tuiCardLarge
+  appearance="floating"
+  tuiForm="l"
+>
   <header tuiHeader>
     <h2 tuiTitle>
       Sign in
@@ -8,24 +15,24 @@
 
   <tui-textfield iconStart="@tui.mail">
     <label tuiLabel>Email</label>
-    <input tuiInput formControlName="email" type="email" placeholder="admin@company.com" />
+    <input
+      tuiInput
+      formControlName="email"
+      type="email"
+      autocomplete="username"
+      placeholder="admin@company.com"
+    />
   </tui-textfield>
+  <app-field-error [control]="form.controls.email" />
 
   <tui-textfield iconStart="@tui.lock">
     <label tuiLabel>Password</label>
-    <input tuiInput formControlName="password" type="password" />
+    <input tuiInput formControlName="password" type="password" autocomplete="current-password" />
     <tui-icon tuiPassword />
   </tui-textfield>
-
-  <div class="row">
-    <label tuiLabel>
-      <input tuiCheckbox type="checkbox" formControlName="remember" />
-      Remember me
-    </label>
-<!--    <a tuiLink>Forgot password?</a>-->
-  </div>
+  <app-field-error [control]="form.controls.password" />
 
   <footer>
-    <button tuiButton   class="full-width">Sign in</button>
+    <button tuiButton class="full-width">Sign in</button>
   </footer>
 </form>

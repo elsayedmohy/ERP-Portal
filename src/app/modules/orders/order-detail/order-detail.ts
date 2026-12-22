@@ -242,6 +242,7 @@ export class OrderDetail implements OnDestroy {
       const id = this.id();
       if (!id || id === this.loadedId) return;
       this.loadedId = id;
+      this.actionError.set(null);
       this.load();
     });
   }

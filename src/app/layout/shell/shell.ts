@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { TUI_DARK_MODE } from '@taiga-ui/core';
@@ -156,6 +156,9 @@ export const NAV: readonly NavGroup[] = [
   styleUrl: './shell.scss',
 })
 export class Shell {
+  private readonly main = viewChild.required<unknown, ElementRef<HTMLElement>>('content', {
+    read: ElementRef,
+  });
   protected readonly darkMode = inject(TUI_DARK_MODE);
   protected readonly auth = inject(AuthService);
   protected readonly theme = computed(() => (this.darkMode() ? 'dark' : 'light'));
@@ -200,6 +203,10 @@ export class Shell {
       ),
     })).filter((group) => group.items.length > 0),
   );
+
+  protected skipToContent(): void {
+    this.main().nativeElement.focus();
+  }
 
   constructor() {
     if (this.tokenService.isAuthenticated() && !this.profileService.profile()) {

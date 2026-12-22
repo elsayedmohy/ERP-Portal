@@ -46,6 +46,7 @@ type LineForm = FormGroup<{
             <div tuiNotification appearance="negative" size="m">{{ formError() }}</div>
           }
           <div class="grid-2">
+            <div class="field">
             <tui-textfield tuiChevron [stringify]="warehouseStringify">
               <label tuiLabel>From warehouse</label>
               <input tuiSelect formControlName="fromWarehouseId" />
@@ -56,7 +57,9 @@ type LineForm = FormGroup<{
               </tui-data-list>
             </tui-textfield>
             <app-field-error [control]="form.controls.fromWarehouseId" />
+            </div>
 
+            <div class="field">
             <tui-textfield tuiChevron [stringify]="warehouseStringify">
               <label tuiLabel>To warehouse</label>
               <input tuiSelect formControlName="toWarehouseId" />
@@ -67,13 +70,16 @@ type LineForm = FormGroup<{
               </tui-data-list>
             </tui-textfield>
             <app-field-error [control]="form.controls.toWarehouseId" />
+            </div>
           </div>
 
+          <div class="field">
           <tui-textfield>
             <label tuiLabel>Reason</label>
             <input tuiInput formControlName="reason" maxlength="500" placeholder="Rebalancing stock" />
           </tui-textfield>
           <app-field-error [control]="form.controls.reason" />
+          </div>
 
           <header tuiHeader="h5"><h3 tuiTitle>Lines</h3></header>
           @if (form.controls.lines.touched && form.controls.lines.invalid) {

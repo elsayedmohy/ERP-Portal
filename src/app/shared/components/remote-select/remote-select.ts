@@ -8,7 +8,10 @@ import { PagedResult } from '../../../modules/models';
 
 const PAGE_SIZE = 20;
 
-/** Picks one record by id, searching on the server, for lists too long to load whole. */
+/**
+ * Picks one record by id, searching on the server, for lists too long to load whole.
+ * Enter only picks here: it never sends the form around it.
+ */
 @Component({
   selector: 'app-remote-select',
   imports: [...UI],
@@ -24,6 +27,7 @@ const PAGE_SIZE = 20;
         [matcher]="matcher"
         (focus)="term.set('')"
         (input)="onInput($any($event.target).value)"
+        (keydown.enter)="$event.preventDefault()"
       />
       <tui-data-list
         *tuiDropdown

@@ -13,6 +13,7 @@ export const routes: Routes = [
     children: [
       {
         path: 'login',
+        title: 'Sign in · ERP',
         loadComponent: () => import('./modules/auth/login/login').then((m) => m.Login),
       },
     ],
@@ -20,6 +21,7 @@ export const routes: Routes = [
   {
     // Public: the customer comes back from the payment page without a session.
     path: 'payment-result',
+    title: 'Payment · ERP',
     component: AuthLayout,
     children: [
       {

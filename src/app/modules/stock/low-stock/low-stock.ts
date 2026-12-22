@@ -3,6 +3,7 @@ import { FormControl } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TuiStringHandler } from '@taiga-ui/cdk';
 import { catchError, map, of } from 'rxjs';
+import { PermissionService } from '@core/auth/permission.service';
 import { DataTable } from '@shared/components/data-table/data-table';
 import { EmptyState } from '@shared/components/empty-state/empty-state';
 import { ErrorState } from '@shared/components/error-state/error-state';
@@ -28,6 +29,7 @@ import { StockService } from '../data/stock.service';
         [breadcrumbs]="[{ label: 'Stock', link: '/stock/warehouses' }, { label: 'Low stock' }]"
       />
       <app-filter-bar placeholder="Search product or SKU" [value]="query().search ?? ''" (search)="onSearch($event)">
+        @if (canReadWarehouses) {
         <tui-textfield tuiChevron tuiTextfieldSize="m" [stringify]="warehouseStringify">
           <input tuiSelect placeholder="All warehouses" [formControl]="warehouseControl" />
           <tui-data-list *tuiDropdown>
@@ -37,6 +39,7 @@ import { StockService } from '../data/stock.service';
             }
           </tui-data-list>
         </tui-textfield>
+        }
       </app-filter-bar>
       @let l = lowStock;
       @if (l.initialLoading()) {
@@ -67,14 +70,17 @@ export class LowStock {
   private readonly service = inject(StockService);
   private readonly warehousesService = inject(WarehousesService);
 
+  protected readonly canReadWarehouses = inject(PermissionService).has('warehouses.read');
   protected readonly query = signal<LowStockQuery>({ page: 1, pageSize: 20 });
   protected readonly lowStock = listState(this.query, (q) => this.service.lowStock(q));
   protected readonly warehouseControl = new FormControl<string | null>(null);
   protected readonly warehouses = toSignal(
-    this.warehousesService.list({ page: 1, pageSize: 100 }).pipe(
-      map((r) => r.items),
-      catchError(() => of([] as Warehouse[])),
-    ),
+    this.canReadWarehouses
+      ? this.warehousesService.list({ page: 1, pageSize: 100 }).pipe(
+          map((r) => r.items),
+          catchError(() => of([] as Warehouse[])),
+        )
+      : of([] as Warehouse[]),
     { initialValue: [] as Warehouse[] },
   );
   protected readonly columns: Column[] = [

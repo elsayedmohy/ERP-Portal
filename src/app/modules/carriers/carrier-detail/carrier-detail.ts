@@ -94,7 +94,7 @@ import { CarriersService } from '../data/carriers.service';
                     <th tuiTh>Governorate</th>
                     <th tuiTh class="num">Vehicle price</th>
                     @if (canWrite()) {
-                      <th tuiTh class="actions-col"></th>
+                      <th tuiTh class="actions-col"><span class="sr-only">Actions</span></th>
                     }
                   </tr>
                 </thead>
@@ -127,6 +127,7 @@ import { CarriersService } from '../data/carriers.service';
             @if (canWrite()) {
               <form class="rate-form" [formGroup]="rateForm" (ngSubmit)="saveRate()">
                 <header tuiHeader="h6"><h4 tuiTitle>Set a rate</h4></header>
+                <div class="field">
                 <tui-textfield tuiChevron [stringify]="governorateStringify">
                   <label tuiLabel>Governorate</label>
                   <input tuiSelect formControlName="governorate" />
@@ -139,12 +140,15 @@ import { CarriersService } from '../data/carriers.service';
                   </tui-data-list>
                 </tui-textfield>
                 <app-field-error [control]="rateForm.controls.governorate" />
+                </div>
 
+                <div class="field">
                 <tui-textfield>
                   <label tuiLabel>Vehicle price</label>
                   <input tuiInputNumber formControlName="vehiclePrice" [min]="0.01" />
                 </tui-textfield>
                 <app-field-error [control]="rateForm.controls.vehiclePrice" />
+                </div>
 
                 <button tuiButton size="s" type="submit" [disabled]="savingRate()">
                   {{ savingRate() ? 'Saving…' : 'Save rate' }}

@@ -56,6 +56,11 @@
             </tui-data-list>
           </tui-textfield>
           <app-field-error [control]="form.controls.warehouseId" />
+          @if (noWarehouse()) {
+            <small class="muted"
+              >You have no warehouse yet. Ask an administrator to give you access to one.</small
+            >
+          }
         </div>
       </div>
 
