@@ -8,7 +8,7 @@ import { AlertService } from '@core/services/alert.service';
 import { toApiErrorResponse } from '@core/utils/api-error.util';
 import { RemoteSelect } from '@shared/components/remote-select/remote-select';
 import { FieldError } from '@shared/forms/field-error';
-import { applyServerErrors, minItems, requiredText } from '@shared/forms/form-utils';
+import { applyServerErrors, clearServerErrors, minItems, requiredText } from '@shared/forms/form-utils';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { PageLoader } from '@shared/components/page-loader/page-loader';
 import { UI } from '@shared/ui';
@@ -82,6 +82,7 @@ type LineForm = FormGroup<{
           <div formArrayName="lines">
             @for (line of lines.controls; track $index; let i = $index) {
               <div class="line-row" [formGroupName]="i">
+                <div>
                 <app-remote-select
                   label="Product"
                   [control]="line.controls.productId"
@@ -89,10 +90,15 @@ type LineForm = FormGroup<{
                   [getById]="getProduct"
                   [format]="productLabel"
                 />
+                  <app-field-error [control]="line.controls.productId" />
+                </div>
+                <div>
                 <tui-textfield>
                   <label tuiLabel>Quantity</label>
                   <input tuiInputNumber formControlName="quantity" [min]="1" />
                 </tui-textfield>
+                  <app-field-error [control]="line.controls.quantity" />
+                </div>
                 <button
                   tuiIconButton
                   appearance="flat-destructive"
@@ -122,7 +128,7 @@ type LineForm = FormGroup<{
       display: grid;
       grid-template-columns: minmax(0, 2fr) minmax(8rem, 1fr) auto;
       gap: 0.75rem;
-      align-items: end;
+      align-items: start;
       margin-bottom: 0.75rem;
     }
   `,
@@ -184,9 +190,8 @@ export class TransferForm {
 
   protected submit(): void {
     if (this.saving()) return;
+    clearServerErrors(this.form);
     const value = this.form.getRawValue();
-    // Drop an earlier "must differ" error: changing the source does not re-check this field.
-    this.form.controls.toWarehouseId.updateValueAndValidity();
     if (value.fromWarehouseId === value.toWarehouseId) {
       this.form.controls.toWarehouseId.setErrors({ server: 'Source and destination warehouses must differ.' });
       this.form.controls.toWarehouseId.markAsTouched();

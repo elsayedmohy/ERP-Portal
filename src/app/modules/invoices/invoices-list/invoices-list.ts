@@ -19,6 +19,7 @@ import {
 } from '@shared/data/labels';
 import { listState } from '@shared/data/list-state';
 import { lookup } from '@shared/data/lookup';
+import { HasPermissionDirective } from '@shared/directives/has-permission.directive';
 import { TableSkeleton } from '@shared/ui/skeleton/table-skeleton';
 import { UI } from '@shared/ui';
 import { Column, PageQuery } from '../../models';
@@ -38,6 +39,7 @@ import { Invoice, InvoiceQuery } from '../data/models';
     ErrorState,
     TableSkeleton,
     RemoteSelect,
+    HasPermissionDirective,
   ],
   template: `
     <div class="page">
@@ -45,7 +47,16 @@ import { Invoice, InvoiceQuery } from '../data/models';
         heading="Invoices"
         subtitle="Billing, payments and overdue tracking"
         [breadcrumbs]="[{ label: 'Finance' }, { label: 'Invoices' }]"
-      />
+      >
+        <a
+          *hasPermission="'invoices.write'"
+          tuiButton
+          size="m"
+          iconStart="@tui.plus"
+          routerLink="new"
+          >New invoice</a
+        >
+      </app-page-header>
 
       <app-filter-bar
         placeholder="Search by invoice number"

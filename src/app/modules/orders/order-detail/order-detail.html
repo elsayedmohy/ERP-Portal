@@ -128,6 +128,19 @@
             Mark delivered
           </button>
         }
+        @if (canCreateInvoice()) {
+          <button
+            tuiButton
+            appearance="secondary"
+            size="m"
+            iconStart="@tui.file-text"
+            type="button"
+            [disabled]="busy()"
+            (click)="createInvoice()"
+          >
+            Create invoice
+          </button>
+        }
         @if (canCancel()) {
           <button
             tuiButton
@@ -158,12 +171,19 @@
       </div>
     }
 
+    @if (invoiceToCredit(); as invoice) {
+      <div tuiNotification appearance="info" size="m">
+        This order is paid. To cancel it, first credit invoice
+        <a tuiLink [routerLink]="['/invoices', invoice.id]">{{ invoice.number }}</a> in full.
+      </div>
+    }
+
     @if (order.status === 'Cancelled') {
       <div tuiNotification appearance="negative" size="m">
         This order was cancelled and its reserved stock was released.
       </div>
     } @else {
-      @if (order.status === 'Preparing' && !shipment()) {
+      @if (order.status === 'Preparing' && canBookShipment()) {
         <div tuiNotification appearance="warning" size="m">
           Book a shipment before marking this order as shipped.
         </div>
@@ -233,10 +253,18 @@
           </dd>
           <dt>Showroom</dt>
           <dd>
-            <a tuiLink [routerLink]="['/showrooms', order.showroomId]">{{ order.showroomName }}</a>
+            @if (canReadShowrooms) {
+              <a tuiLink [routerLink]="['/showrooms', order.showroomId]">{{
+                order.showroomName
+              }}</a>
+            } @else {
+              {{ order.showroomName }}
+            }
           </dd>
-          <dt>Warehouse</dt>
-          <dd>{{ warehouseLabel() }}</dd>
+          @if (canReadWarehouses) {
+            <dt>Warehouse</dt>
+            <dd>{{ warehouseLabel() }}</dd>
+          }
           <dt>Order date</dt>
           <dd>{{ order.orderDate }}</dd>
           <dt>Payment method</dt>

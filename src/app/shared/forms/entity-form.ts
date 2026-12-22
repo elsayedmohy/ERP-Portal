@@ -3,7 +3,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormGroup } from '@angular/forms';
 import { EMPTY, Observable, catchError, finalize, switchMap, tap } from 'rxjs';
 import { toApiErrorResponse } from '@core/utils/api-error.util';
-import { applyServerErrors, trimStrings } from './form-utils';
+import { applyServerErrors, clearServerErrors, trimStrings } from './form-utils';
 
 type RawValue<F extends FormGroup> = ReturnType<F['getRawValue']>;
 
@@ -64,6 +64,7 @@ export function entityForm<F extends FormGroup, TEntity, TSaved = TEntity, TPayl
 
   const submit = (): void => {
     if (saving()) return;
+    clearServerErrors(cfg.form);
     if (cfg.form.invalid) {
       cfg.form.markAllAsTouched();
       return;

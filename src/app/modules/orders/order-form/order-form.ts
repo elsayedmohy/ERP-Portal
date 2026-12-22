@@ -11,7 +11,7 @@ import { PageHeader } from '@shared/components/page-header/page-header';
 import { PageLoader } from '@shared/components/page-loader/page-loader';
 import { RemoteSelect } from '@shared/components/remote-select/remote-select';
 import { FieldError } from '@shared/forms/field-error';
-import { applyServerErrors, minItems, requiredText } from '@shared/forms/form-utils';
+import { applyServerErrors, clearServerErrors, minItems, requiredText } from '@shared/forms/form-utils';
 import {
   GOVERNORATES,
   GOVERNORATE_LABELS,
@@ -194,6 +194,7 @@ export class OrderForm {
 
   protected submit(): void {
     if (this.saving()) return;
+    clearServerErrors(this.form);
 
     this.stockShortages.set([]);
     this.formError.set(null);

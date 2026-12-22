@@ -26,7 +26,93 @@
       >
         {{ downloading() ? 'Downloading…' : 'Download PDF' }}
       </button>
+      @if (canEditDraft()) {
+        <a
+          tuiButton
+          appearance="secondary"
+          size="m"
+          iconStart="@tui.pencil"
+          [routerLink]="['/invoices', invoice.id, 'edit']"
+          >Edit</a
+        >
+        <button
+          tuiButton
+          appearance="outline-destructive"
+          size="m"
+          iconStart="@tui.trash-2"
+          type="button"
+          [disabled]="busy()"
+          (click)="delete(invoice)"
+        >
+          Delete
+        </button>
+        <button
+          tuiButton
+          size="m"
+          iconStart="@tui.check"
+          type="button"
+          [disabled]="busy()"
+          (click)="issue(invoice)"
+        >
+          Issue
+        </button>
+      }
+      @if (canCredit()) {
+        <button
+          tuiButton
+          appearance="secondary"
+          size="m"
+          iconStart="@tui.receipt"
+          type="button"
+          [disabled]="busy()"
+          (click)="credit(invoice)"
+        >
+          Credit note
+        </button>
+      }
+      @if (canRecordPayment()) {
+        <button
+          tuiButton
+          size="m"
+          iconStart="@tui.banknote"
+          type="button"
+          [disabled]="busy()"
+          (click)="recordPayment(invoice)"
+        >
+          Record payment
+        </button>
+      }
+      @if (canPayOnline()) {
+        <button
+          tuiButton
+          size="m"
+          iconStart="@tui.credit-card"
+          type="button"
+          [disabled]="busy()"
+          (click)="payOnline(invoice)"
+        >
+          Pay online
+        </button>
+      }
     </app-page-header>
+
+    @if (onlinePayment(); as payment) {
+      <div tuiNotification appearance="info" size="m">
+        <p>
+          Pay {{ payment.amount | money }} on the secure payment page, then come back here. This
+          page updates by itself when the payment is confirmed.
+        </p>
+        <a
+          tuiButton
+          size="s"
+          iconStart="@tui.credit-card"
+          target="_blank"
+          rel="noopener"
+          [href]="payment.checkoutUrl"
+          >Open payment page</a
+        >
+      </div>
+    }
 
     <div class="grid-3">
       <section tuiCardLarge appearance="outline-grayscale" class="span-2">

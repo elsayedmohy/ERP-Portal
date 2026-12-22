@@ -11,7 +11,7 @@ import { PageHeader } from '@shared/components/page-header/page-header';
 import { PageLoader } from '@shared/components/page-loader/page-loader';
 import { RemoteSelect } from '@shared/components/remote-select/remote-select';
 import { FieldError } from '@shared/forms/field-error';
-import { applyServerErrors, minItems } from '@shared/forms/form-utils';
+import { applyServerErrors, clearServerErrors, minItems } from '@shared/forms/form-utils';
 import { UI } from '@shared/ui';
 import { PageQuery, PagedResult } from '../../models';
 import { ProductOption } from '../../products/data/models';
@@ -258,6 +258,7 @@ export class PurchaseOrderForm {
 
   protected submit(): void {
     if (this.saving()) return;
+    clearServerErrors(this.form);
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
