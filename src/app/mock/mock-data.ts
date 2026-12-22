@@ -23,8 +23,6 @@ import type {
   Supplier,
   Task,
   TaskComment,
-  WebhookDelivery,
-  WebhookEndpoint,
 } from '../core/models';
 import { Role, User } from '@core/auth/auth.models';
 import { Showroom } from '../modules/showrooms/data/models';
@@ -41,12 +39,6 @@ export const MOCK_PO_STATUSES = ['Pending', 'Received', 'Cancelled'];
 export const MOCK_INVOICE_STATUSES = ['Draft', 'Sent', 'Paid', 'Overdue'];
 export const MOCK_AUTOMATION_TRIGGERS = ['InventoryBelowReorderLevel', 'InvoiceOverdue'];
 export const MOCK_AUTOMATION_ACTIONS = ['NotifyRole', 'NotifyUser'];
-export const MOCK_WEBHOOK_EVENTS = [
-  'order.created',
-  'invoice.paid',
-  'inventory.low_stock',
-  'task.status_changed',
-];
 export const MOCK_AUDIT_ENTITY_TYPES = [
   'User',
   'Role',
@@ -794,62 +786,6 @@ export const MOCK_AUDIT_LOGS: AuditLog[] = [
     after: '{\n  "title": "Label printer setup",\n  "priority": "Medium"\n}',
   },
 ];
-
-export const MOCK_WEBHOOK_ENDPOINTS: WebhookEndpoint[] = [
-  {
-    id: 1,
-    url: 'https://hooks.partner-erp.com/orders',
-    eventTypes: ['order.created', 'invoice.paid'],
-    enabled: true,
-    createdAt: '2026-09-01',
-  },
-  {
-    id: 2,
-    url: 'https://ops.example.com/webhooks/stock',
-    eventTypes: ['inventory.low_stock'],
-    enabled: true,
-    createdAt: '2026-09-12',
-  },
-  {
-    id: 3,
-    url: 'https://pm.example.com/hooks/tasks',
-    eventTypes: ['task.status_changed'],
-    enabled: false,
-    createdAt: '2026-10-02',
-  },
-];
-
-export const MOCK_WEBHOOK_DELIVERIES: WebhookDelivery[] = [
-  {
-    id: 3301,
-    event: 'order.created',
-    eventId: 'evt_01J9K2',
-    status: 'Delivered',
-    attemptCount: 1,
-    lastResponseCode: 200,
-    nextAttemptAt: '—',
-  },
-  {
-    id: 3302,
-    event: 'invoice.paid',
-    eventId: 'evt_01J9K5',
-    status: 'Failed',
-    attemptCount: 5,
-    lastResponseCode: 503,
-    nextAttemptAt: '—',
-  },
-  {
-    id: 3303,
-    event: 'order.created',
-    eventId: 'evt_01J9M0',
-    status: 'Pending',
-    attemptCount: 2,
-    lastResponseCode: 500,
-    nextAttemptAt: '2026-10-15 09:12',
-  },
-];
-
-export const MOCK_WEBHOOK_SECRET = 'whsec_EXAMPLE_ONLY_not_a_real_secret_123456';
 
 export const MOCK_CURRENT_USER = {
   name: 'Admin User',

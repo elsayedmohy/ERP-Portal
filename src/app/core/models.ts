@@ -156,22 +156,6 @@ export interface AuditLog {
   before: string;
   after: string;
 }
-export interface WebhookEndpoint {
-  id: number;
-  url: string;
-  eventTypes: string[];
-  enabled: boolean;
-  createdAt: string;
-}
-export interface WebhookDelivery {
-  id: number;
-  event: string;
-  eventId: string;
-  status: 'Delivered' | 'Failed' | 'Pending';
-  attemptCount: number;
-  lastResponseCode: number | null;
-  nextAttemptAt: string;
-}
 export interface StatItem {
   label: string;
   value: string;

@@ -119,6 +119,16 @@ export const routes: Routes = [
         loadChildren: () => import('./modules/invoices/invoices.routes'),
       },
       {
+        path: 'payments',
+        loadChildren: () => import('./modules/payments/payments.routes'),
+      },
+      {
+        path: 'exports/invoices',
+        canActivate: [permissionGuard(P.invoicesExport)],
+        loadComponent: () =>
+          import('./modules/exports/invoice-export/invoice-export').then((m) => m.InvoiceExport),
+      },
+      {
         path: 'employees',
         canActivate: [permissionGuard(P.employeesRead)],
         loadChildren: () => import('./modules/employees/employees.routes'),
@@ -139,7 +149,6 @@ export const routes: Routes = [
         loadChildren: () => import('./modules/notifications/notifications.routes'),
       },
       { path: 'audit', loadChildren: () => import('./modules/audit/audit.routes') },
-      { path: 'webhooks', loadChildren: () => import('./modules/webhooks/webhooks.routes') },
     ],
   },
   { path: '**', redirectTo: '' },

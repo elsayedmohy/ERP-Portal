@@ -85,7 +85,12 @@
           {{ group.label }}
           <ng-template>
             @for (item of group.items; track item.link) {
-              <a tuiAsideItem [iconStart]="item.icon" [routerLink]="item.link">{{ item.label }}</a>
+              <a tuiAsideItem [iconStart]="item.icon" [routerLink]="item.link">
+                {{ item.label }}
+                @if (item.badge && canResolvePayments() && attention()?.[item.badge]; as count) {
+                  <tui-badge-notification size="s">{{ count }}</tui-badge-notification>
+                }
+              </a>
             }
           </ng-template>
         </button>

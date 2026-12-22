@@ -1,0 +1,97 @@
+<div class="page">
+  @if (loading()) {
+    <page-loader />
+  } @else if (error()) {
+    <app-error-state heading="Couldn't load event" [message]="error()!" (retry)="load()">
+      <a tuiButton size="s" appearance="secondary" routerLink="/payments/webhook-events"
+        >Back to webhook events</a
+      >
+    </app-error-state>
+  } @else if (details(); as details) {
+    @let event = details.event;
+    <app-page-header
+      [heading]="event.providerEventId ? 'Transaction ' + event.providerEventId : 'Webhook event'"
+      [subtitle]="'Received ' + (event.receivedAt | dateTime)"
+      [breadcrumbs]="[
+        { label: 'Finance' },
+        { label: 'Webhook events', link: '/payments/webhook-events' },
+        { label: event.providerEventId ?? event.id.slice(0, 8) },
+      ]"
+    >
+      @if (canResolve()) {
+        <button
+          tuiButton
+          size="m"
+          iconStart="@tui.check"
+          type="button"
+          [disabled]="busy()"
+          (click)="resolve(event)"
+        >
+          Resolve
+        </button>
+      }
+    </app-page-header>
+
+    <div class="grid-3">
+      <section tuiCardLarge appearance="outline-grayscale">
+        <header tuiHeader="h5"><h3 tuiTitle>Summary</h3></header>
+        <dl class="dl">
+          <dt>Status</dt>
+          <dd><app-status-badge [status]="statusLabels[event.status]" /></dd>
+          <dt>Signature</dt>
+          <dd>{{ event.signatureValid ? 'Valid' : 'Invalid' }}</dd>
+          @if (event.rejectionReason) {
+            <dt>Rejected because</dt>
+            <dd>{{ event.rejectionReason }}</dd>
+          }
+          @if (event.result) {
+            <dt>Result</dt>
+            <dd>{{ event.result }}</dd>
+          }
+          <dt>Provider</dt>
+          <dd>{{ event.provider }}</dd>
+          @if (event.success !== null) {
+            <dt>Payment</dt>
+            <dd>{{ event.success ? 'Successful' : 'Declined' }}</dd>
+          }
+          @if (event.amount !== null) {
+            <dt>Amount</dt>
+            <dd>{{ event.currency }} {{ event.amount | number: '1.2-2' }}</dd>
+          }
+          @if (event.invoiceId; as invoiceId) {
+            <dt>Invoice</dt>
+            <dd>
+              <a
+                *hasPermission="'invoices.read'; else invoiceNumber"
+                tuiLink
+                [routerLink]="['/invoices', invoiceId]"
+                >{{ event.invoiceNumber }}</a
+              >
+              <ng-template #invoiceNumber>{{ event.invoiceNumber }}</ng-template>
+            </dd>
+          }
+          <dt>Processing attempts</dt>
+          <dd>{{ event.processingAttempts }}</dd>
+          @if (event.nextAttemptAt) {
+            <dt>Next attempt</dt>
+            <dd>{{ event.nextAttemptAt | dateTime }}</dd>
+          }
+          <dt>Processed</dt>
+          <dd>{{ event.processedAt | dateTime }}</dd>
+        </dl>
+      </section>
+
+      <section tuiCardLarge appearance="outline-grayscale" class="span-2">
+        <header tuiHeader="h5">
+          <h3 tuiTitle>
+            Payload
+            <span tuiSubtitle>Names, contact details and tokens are hidden.</span>
+          </h3>
+        </header>
+        <pre class="code-block payload" tabindex="0" aria-label="Payload">{{
+          details.payload
+        }}</pre>
+      </section>
+    </div>
+  }
+</div>
