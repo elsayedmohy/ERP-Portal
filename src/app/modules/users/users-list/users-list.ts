@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FilterBar } from '@shared/components/filter-bar/filter-bar';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { UI } from '@shared/ui';
@@ -6,19 +6,19 @@ import { EmptyState } from '@shared/components/empty-state/empty-state';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import { TableSkeleton } from '@shared/ui/skeleton/table-skeleton';
 import { TuiDialogService } from '@taiga-ui/core';
+import { PermissionService } from '@core/auth/permission.service';
 import { AlertService } from '@core/services/alert.service';
 import { listState } from '@shared/data/list-state';
 import { UsersService } from '../data/users.service';
 import { UserQuery, UserResponse } from '../data/models';
 import { TUI_CONFIRM } from '@taiga-ui/kit';
-import { catchError, filter, map, of, switchMap } from 'rxjs';
+import { filter, switchMap } from 'rxjs';
 import { toApiErrorResponse } from '@core/utils/api-error.util';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { lookup } from '@shared/data/lookup';
 import { Column } from '../../models';
-import { DataTable } from '@shared/components/data-table/data-table';
+import { DataTable, RowAction } from '@shared/components/data-table/data-table';
 import { HasPermissionDirective } from '@shared/directives/has-permission.directive';
 import { ShowroomsService } from '../../showrooms/data/showrooms.service';
-import { Showroom } from '../../showrooms/data/models';
 
 @Component({
   selector: 'app-users-list',
@@ -39,22 +39,24 @@ export class UsersList {
   private readonly showroomService = inject(ShowroomsService);
   private readonly dialogs = inject(TuiDialogService);
   private readonly alert = inject(AlertService);
+  private readonly permissions = inject(PermissionService);
 
   protected readonly query = signal<UserQuery>({ page: 1, pageSize: 20 });
   protected readonly users = listState(this.query, (q) => this.service.list(q));
-  protected readonly showrooms = toSignal(
-    this.showroomService.list({ page: 1, pageSize: 100 }).pipe(
-      map((r) => r.items),
-      catchError(() => of([] as Showroom[])),
-    ),
-    { initialValue: [] as Showroom[] },
+  private readonly showrooms = lookup(
+    computed(() => this.users.data()?.items.map((user) => user.showroomId) ?? []),
+    (id) => this.showroomService.getById(id),
   );
   protected readonly extraActions = [
     { icon: '@tui.package', label: 'Warehouse access', path: 'warehouses' },
   ];
-  protected readonly customActions = [
-    { id: 'logout', icon: '@tui.log-out', label: 'Force logout' },
-  ];
+  private readonly canWrite = computed(() => this.permissions.has('users.write'));
+  protected readonly rowActions = computed<RowAction[]>(() =>
+    this.canWrite() ? ['edit', 'delete'] : [],
+  );
+  protected readonly customActions = computed(() =>
+    this.canWrite() ? [{ id: 'logout', icon: '@tui.log-out', label: 'Force logout' }] : [],
+  );
   protected readonly columns: Column<UserResponse>[] = [
     { key: 'name', label: 'Name', type: 'person', value: (u) => `${u.firstName} ${u.lastName}` },
     { key: 'role', label: 'Role', value: (u) => u.role.name },
@@ -81,7 +83,7 @@ export class UsersList {
       .open<boolean>(TUI_CONFIRM, {
         label: 'Delete user ?',
         size: 's',
-        data: { content: 'The user will be archived.', yes: 'Delete', no: 'Cancel' },
+        data: { content: 'The user will be permanently deleted.', yes: 'Delete', no: 'Cancel' },
       })
       .pipe(
         filter(Boolean),
@@ -100,7 +102,7 @@ export class UsersList {
     if (!id) {
       return '—';
     }
-    return this.showrooms().find((showroom) => showroom.id === id)?.name ?? '—';
+    return this.showrooms().get(id)?.name ?? '—';
   }
 
   private forceLogout(id: string): void {

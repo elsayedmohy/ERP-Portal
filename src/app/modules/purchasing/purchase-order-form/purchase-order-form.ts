@@ -3,16 +3,18 @@ import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TuiStringHandler } from '@taiga-ui/cdk';
-import { catchError, map, of, startWith } from 'rxjs';
+import { Observable, catchError, map, of, startWith } from 'rxjs';
 import { AlertService } from '@core/services/alert.service';
 import { toApiErrorResponse } from '@core/utils/api-error.util';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { PageLoader } from '@shared/components/page-loader/page-loader';
+import { RemoteSelect } from '@shared/components/remote-select/remote-select';
 import { FieldError } from '@shared/forms/field-error';
 import { applyServerErrors, minItems } from '@shared/forms/form-utils';
 import { UI } from '@shared/ui';
-import { Product } from '../../products/data/models';
+import { PageQuery, PagedResult } from '../../models';
+import { ProductOption } from '../../products/data/models';
 import { ProductsService } from '../../products/data/products.service';
 import { Supplier } from '../../suppliers/data/models';
 import { SuppliersService } from '../../suppliers/data/suppliers.service';
@@ -34,7 +36,7 @@ type LineForm = FormGroup<{
 
 @Component({
   selector: 'app-purchase-order-form',
-  imports: [...UI, PageHeader, PageLoader, ErrorState, FieldError],
+  imports: [...UI, RemoteSelect, PageHeader, PageLoader, ErrorState, FieldError],
   template: `
     <div class="page">
       <app-page-header
@@ -61,15 +63,13 @@ type LineForm = FormGroup<{
             <div tuiNotification appearance="negative" size="m">{{ formError() }}</div>
           }
           <div class="grid-2">
-            <tui-textfield tuiChevron [stringify]="supplierStringify">
-              <label tuiLabel>Supplier</label>
-              <input tuiSelect formControlName="supplierId" />
-              <tui-data-list *tuiDropdown>
-                @for (supplier of suppliers(); track supplier.id) {
-                  <button tuiOption type="button" [value]="supplier.id">{{ supplier.name }}</button>
-                }
-              </tui-data-list>
-            </tui-textfield>
+            <app-remote-select
+              label="Supplier"
+              [control]="form.controls.supplierId"
+              [search]="searchSupplier"
+              [getById]="getSupplier"
+              [format]="supplierLabel"
+            />
             <app-field-error [control]="form.controls.supplierId" />
 
             <tui-textfield tuiChevron [stringify]="warehouseStringify">
@@ -108,15 +108,13 @@ type LineForm = FormGroup<{
             @for (line of lines.controls; track $index; let i = $index) {
               <div class="line-row" [formGroupName]="i">
                 <div class="field">
-                  <tui-textfield tuiChevron [stringify]="productStringify">
-                    <label tuiLabel>Product</label>
-                    <input tuiSelect formControlName="productId" />
-                    <tui-data-list *tuiDropdown>
-                      @for (product of products(); track product.id) {
-                        <button tuiOption type="button" [value]="product.id">{{ product.name }} · {{ product.sku }}</button>
-                      }
-                    </tui-data-list>
-                  </tui-textfield>
+                  <app-remote-select
+                    label="Product"
+                    [control]="line.controls.productId"
+                    [search]="searchProduct"
+                    [getById]="getProduct"
+                    [format]="productLabel"
+                  />
                   <app-field-error [control]="line.controls.productId" />
                 </div>
 
@@ -154,7 +152,7 @@ type LineForm = FormGroup<{
           </button>
 
           <div tuiNotification appearance="info" size="s">
-            Total: {{ total() | number: '1.2-2' }}
+            Total: {{ total() | money }}
           </div>
 
           <footer>
@@ -199,13 +197,9 @@ export class PurchaseOrderForm {
   protected readonly order = signal<PurchaseOrderDetails | null>(null);
   protected readonly total = signal(0);
 
-  protected readonly suppliers = toSignal(
-    this.suppliersService.list({ page: 1, pageSize: 100 }).pipe(
-      map((r) => r.items),
-      catchError(() => of([] as Supplier[])),
-    ),
-    { initialValue: [] as Supplier[] },
-  );
+  protected readonly searchSupplier = (query: PageQuery) => this.suppliersService.list(query);
+  protected readonly getSupplier = (id: string) => this.suppliersService.getById(id);
+  protected readonly supplierLabel = (supplier: Supplier): string => supplier.name;
   protected readonly warehouses = toSignal(
     this.warehousesService.list({ page: 1, pageSize: 100 }).pipe(
       map((r) => r.items),
@@ -213,13 +207,11 @@ export class PurchaseOrderForm {
     ),
     { initialValue: [] as Warehouse[] },
   );
-  protected readonly products = toSignal(
-    this.productsService.list({ page: 1, pageSize: 100 }).pipe(
-      map((r) => r.items),
-      catchError(() => of([] as Product[])),
-    ),
-    { initialValue: [] as Product[] },
-  );
+  protected readonly searchProduct = (query: PageQuery): Observable<PagedResult<ProductOption>> =>
+    this.productsService.list(query);
+  protected readonly getProduct = (id: string): Observable<ProductOption> =>
+    this.productsService.getById(id);
+  protected readonly productLabel = (product: ProductOption): string => `${product.name} · ${product.sku}`;
 
   protected readonly form = new FormGroup({
     supplierId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -384,16 +376,8 @@ export class PurchaseOrderForm {
     this.total.set(total);
   }
 
-  protected readonly supplierStringify: TuiStringHandler<string> = (id) =>
-    this.suppliers().find((supplier) => supplier.id === id)?.name ?? '';
-
   protected readonly warehouseStringify: TuiStringHandler<string> = (id) => {
     const warehouse = this.warehouses().find((item) => item.id === id);
     return warehouse ? `${warehouse.code} · ${warehouse.name}` : '';
-  };
-
-  protected readonly productStringify: TuiStringHandler<string> = (id) => {
-    const product = this.products().find((item) => item.id === id);
-    return product ? `${product.name} · ${product.sku}` : '';
   };
 }

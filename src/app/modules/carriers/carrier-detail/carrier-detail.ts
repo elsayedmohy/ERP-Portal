@@ -102,7 +102,7 @@ import { CarriersService } from '../data/carriers.service';
                   @for (rate of rates(); track rate.governorate) {
                     <tr>
                       <td tuiTd>{{ governorateLabel(rate.governorate) }}</td>
-                      <td tuiTd class="num">{{ rate.vehiclePrice | number: '1.2-2' }}</td>
+                      <td tuiTd class="num">{{ rate.vehiclePrice | money }}</td>
                       @if (canWrite()) {
                         <td tuiTd class="actions-col">
                           <button

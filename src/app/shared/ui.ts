@@ -54,7 +54,11 @@ import {
   TuiTextarea,
   TuiTooltip,
 } from '@taiga-ui/kit';
+import { DateTimePipe, MoneyPipe } from './pipes/format.pipes';
 import { TuiCardLarge, TuiCardMedium, TuiForm, TuiHeader } from '@taiga-ui/layout';
+
+// Angular can only use a project pipe from UI if this file exports it.
+export { DateTimePipe, MoneyPipe };
 
 /**
  * Common Angular + Taiga UI imports used across pages.
@@ -62,6 +66,8 @@ import { TuiCardLarge, TuiCardMedium, TuiForm, TuiHeader } from '@taiga-ui/layou
  */
 export const UI = [
   DecimalPipe,
+  DateTimePipe,
+  MoneyPipe,
   FormsModule,
   ReactiveFormsModule,
   RouterLink,

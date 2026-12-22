@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { AuthLayout } from './layout/auth-layout/auth-layout';
+import { homeUrl } from './layout/shell/home-url';
 import { Shell } from './layout/shell/shell';
 import { authGuard } from '@core/guards/auth.guard';
 import { permissionGuard } from '@core/guards/permission.guard';
@@ -21,9 +22,10 @@ export const routes: Routes = [
     component: Shell,
     canActivate: [authGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      { path: '', pathMatch: 'full', redirectTo: homeUrl },
       {
         path: 'dashboard',
+        canActivate: [permissionGuard(P.dashboardRead)],
         loadComponent: () => import('./modules/dashboard/dashboard').then((m) => m.Dashboard),
       },
       {
@@ -128,5 +130,5 @@ export const routes: Routes = [
       { path: 'webhooks', loadChildren: () => import('./modules/webhooks/webhooks.routes') },
     ],
   },
-  { path: '**', redirectTo: 'dashboard' },
+  { path: '**', redirectTo: '' },
 ];

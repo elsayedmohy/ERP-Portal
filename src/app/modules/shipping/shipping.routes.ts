@@ -11,7 +11,7 @@ export default [
   },
   {
     path: 'awaiting',
-    canActivate: [permissionGuard(P.shipmentsRead)],
+    canActivate: [permissionGuard(P.shipmentsBook)],
     loadComponent: () => import('./awaiting/awaiting').then((m) => m.AwaitingShipments),
   },
 ] satisfies Routes;

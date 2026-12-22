@@ -39,6 +39,7 @@ import { SuppliersService } from '../data/suppliers.service';
         [breadcrumbs]="[{ label: 'Purchasing' }, { label: 'Suppliers' }]"
       >
         <a
+          *hasPermission="'purchase-orders.write'"
           tuiButton
           appearance="secondary"
           size="m"

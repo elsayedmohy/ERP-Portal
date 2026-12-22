@@ -16,11 +16,8 @@ export class PermissionService {
       return [];
     }
 
-    if (user.permissions?.length) {
-      return user.permissions;
-    }
-
-    return permissionsForRole(user.role.name);
+    // The role map only covers an API that does not send permissions yet.
+    return user.permissions ?? permissionsForRole(user.role.name);
   });
 
   private readonly permissionSet = computed(() => new Set(this.permissions()));

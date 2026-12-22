@@ -1,14 +1,15 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TuiStringHandler } from '@taiga-ui/cdk';
-import { catchError, map, of, startWith } from 'rxjs';
+import { Observable, catchError, map, of, startWith } from 'rxjs';
 import { AlertService } from '@core/services/alert.service';
 import { toApiErrorResponse } from '@core/utils/api-error.util';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { PageLoader } from '@shared/components/page-loader/page-loader';
+import { RemoteSelect } from '@shared/components/remote-select/remote-select';
 import { FieldError } from '@shared/forms/field-error';
 import { applyServerErrors, minItems, requiredText } from '@shared/forms/form-utils';
 import {
@@ -20,7 +21,8 @@ import {
   PaymentMethod,
 } from '@shared/data/labels';
 import { UI } from '@shared/ui';
-import { Product } from '../../products/data/models';
+import { PageQuery, PagedResult } from '../../models';
+import { ProductOption } from '../../products/data/models';
 import { ProductsService } from '../../products/data/products.service';
 import { Showroom } from '../../showrooms/data/models';
 import { ShowroomsService } from '../../showrooms/data/showrooms.service';
@@ -43,7 +45,7 @@ type LineForm = FormGroup<{
 
 @Component({
   selector: 'app-order-form',
-  imports: [...UI, PageHeader, PageLoader, ErrorState, FieldError],
+  imports: [...UI, RemoteSelect, PageHeader, PageLoader, ErrorState, FieldError],
   templateUrl: './order-form.html',
   styles: `
     .line-row {
@@ -107,13 +109,9 @@ export class OrderForm {
   protected readonly paymentMethods = PAYMENT_METHODS;
   protected readonly governorates = GOVERNORATES;
 
-  protected readonly showrooms = toSignal(
-    this.showroomsService.list({ page: 1, pageSize: 100 }).pipe(
-      map((r) => r.items),
-      catchError(() => of([] as Showroom[])),
-    ),
-    { initialValue: [] as Showroom[] },
-  );
+  protected readonly searchShowroom = (query: PageQuery) => this.showroomsService.list(query);
+  protected readonly getShowroom = (id: string) => this.showroomsService.getById(id);
+  protected readonly showroomLabel = (showroom: Showroom): string => showroom.name;
   protected readonly warehouses = toSignal(
     this.warehousesService.list({ page: 1, pageSize: 100 }).pipe(
       map((r) => r.items),
@@ -121,13 +119,13 @@ export class OrderForm {
     ),
     { initialValue: [] as Warehouse[] },
   );
-  protected readonly products = toSignal(
-    this.productsService.list({ page: 1, pageSize: 100 }).pipe(
-      map((r) => r.items),
-      catchError(() => of([] as Product[])),
-    ),
-    { initialValue: [] as Product[] },
-  );
+  /** Products picked so far, for their prices. */
+  private readonly products = signal<ReadonlyMap<string, ProductOption>>(new Map());
+  protected readonly searchProduct = (query: PageQuery): Observable<PagedResult<ProductOption>> =>
+    this.productsService.list(query);
+  protected readonly getProduct = (id: string): Observable<ProductOption> =>
+    this.productsService.getById(id);
+  protected readonly productLabel = (product: ProductOption): string => `${product.name} · ${product.sku}`;
 
   protected readonly form = new FormGroup({
     showroomId: new FormControl('', {
@@ -162,8 +160,8 @@ export class OrderForm {
       if (id === this.currentId) return;
       this.currentId = id ?? null;
 
-      if (id) this.load(id);
-      else this.resetCreate();
+      // Untracked: resetting reads product prices, and a price must never reset the form again.
+      untracked(() => (id ? this.load(id) : this.resetCreate()));
     });
 
     this.form.valueChanges.pipe(startWith(this.form.value)).subscribe(() => this.recalculate());
@@ -175,6 +173,11 @@ export class OrderForm {
 
   protected get lines(): FormArray<LineForm> {
     return this.form.controls.lines;
+  }
+
+  protected onProduct(product: ProductOption): void {
+    this.products.update((map) => new Map(map).set(product.id, product));
+    this.recalculate();
   }
 
   protected addLine(): void {
@@ -274,7 +277,7 @@ export class OrderForm {
   }
 
   protected unitPrice(productId: string): number {
-    return this.products().find((product) => product.id === productId)?.unitPrice ?? 0;
+    return this.products().get(productId)?.unitPrice ?? 0;
   }
 
   protected lineTotal(line: LineForm): number {
@@ -285,11 +288,6 @@ export class OrderForm {
 
   protected shortageFor(productId: string): StockShortage | null {
     return this.stockShortages().find((shortage) => shortage.productId === productId) ?? null;
-  }
-
-  protected productLabel(productId: string): string {
-    const product = this.products().find((item) => item.id === productId);
-    return product ? `${product.name} · ${product.sku}` : productId;
   }
 
   private load(id: string): void {
@@ -386,15 +384,10 @@ export class OrderForm {
     this.total.set(total);
   }
 
-  protected readonly showroomStringify: TuiStringHandler<string> = (id) =>
-    this.showrooms().find((item) => item.id === id)?.name ?? '';
-
   protected readonly warehouseStringify: TuiStringHandler<string> = (id) => {
     const warehouse = this.warehouses().find((item) => item.id === id);
     return warehouse ? `${warehouse.code} · ${warehouse.name}` : '';
   };
-
-  protected readonly productStringify: TuiStringHandler<string> = (id) => this.productLabel(id);
 
   protected readonly paymentStringify: TuiStringHandler<PaymentMethod> = (method) =>
     PAYMENT_METHOD_LABELS[method];

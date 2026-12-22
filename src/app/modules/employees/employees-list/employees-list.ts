@@ -149,7 +149,7 @@ export class EmployeesList {
       .open<boolean>(TUI_CONFIRM, {
         label: 'Delete employee?',
         size: 's',
-        data: { content: 'The employee will be permanently removed.', yes: 'Delete', no: 'Cancel' },
+        data: { content: 'The employee will be archived.', yes: 'Delete', no: 'Cancel' },
       })
       .pipe(filter(Boolean), switchMap(() => this.service.delete(id)))
       .subscribe({

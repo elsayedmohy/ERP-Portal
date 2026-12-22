@@ -83,7 +83,7 @@ type VehicleForm = FormGroup<{
                 <tui-data-list *tuiDropdown>
                   @for (option of available(); track option.carrierId) {
                     <button tuiOption type="button" [value]="option.carrierId">
-                      {{ option.carrierName }} · {{ option.vehiclePrice | number: '1.2-2' }}
+                      {{ option.carrierName }} · {{ option.vehiclePrice | money }}
                     </button>
                   }
                 </tui-data-list>
@@ -94,7 +94,7 @@ type VehicleForm = FormGroup<{
             <div class="readout">
               <span>Shipping price</span>
               <strong>{{
-                vehiclePrice(vehicle.controls.carrierId.value) | number: '1.2-2'
+                vehiclePrice(vehicle.controls.carrierId.value) | money
               }}</strong>
             </div>
 
@@ -126,7 +126,7 @@ type VehicleForm = FormGroup<{
 
         <div class="total">
           <span class="muted">Shipping total</span>
-          <strong>{{ shippingTotal() | number: '1.2-2' }}</strong>
+          <strong>{{ shippingTotal() | money }}</strong>
         </div>
 
         <div tuiNotification appearance="info" size="s">

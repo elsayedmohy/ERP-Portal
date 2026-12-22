@@ -3,12 +3,15 @@ import { FormControl } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TuiStringHandler } from '@taiga-ui/cdk';
-import { catchError, map, of } from 'rxjs';
+import { TuiDialogService } from '@taiga-ui/core';
+import { TUI_CONFIRM } from '@taiga-ui/kit';
+import { catchError, filter, map, of, switchMap } from 'rxjs';
+import { AlertService } from '@core/services/alert.service';
+import { toApiErrorResponse } from '@core/utils/api-error.util';
 import { PermissionService } from '@core/auth/permission.service';
 import { DataTable, RowAction } from '@shared/components/data-table/data-table';
 import { EmptyState } from '@shared/components/empty-state/empty-state';
 import { ErrorState } from '@shared/components/error-state/error-state';
-import { FilterBar } from '@shared/components/filter-bar/filter-bar';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { HasPermissionDirective } from '@shared/directives/has-permission.directive';
 import { listState } from '@shared/data/list-state';
@@ -26,12 +29,13 @@ const STATUS_LABELS: Record<StockTransferStatus, string> = {
   Cancelled: 'Cancelled',
 };
 
+const inTransit = (row: StockTransfer): boolean => row.status === 'InTransit';
+
 @Component({
   selector: 'app-transfers',
   imports: [
     ...UI,
     PageHeader,
-    FilterBar,
     DataTable,
     EmptyState,
     ErrorState,
@@ -56,7 +60,7 @@ const STATUS_LABELS: Record<StockTransferStatus, string> = {
           New transfer
         </button>
       </app-page-header>
-      <app-filter-bar placeholder="Search transfers" [value]="query().search ?? ''" (search)="onSearch($event)">
+      <div class="filters">
         <tui-textfield tuiChevron tuiTextfieldSize="m" [stringify]="statusStringify">
           <input tuiSelect placeholder="All statuses" [formControl]="statusControl" />
           <tui-data-list *tuiDropdown>
@@ -75,7 +79,7 @@ const STATUS_LABELS: Record<StockTransferStatus, string> = {
             }
           </tui-data-list>
         </tui-textfield>
-      </app-filter-bar>
+      </div>
       @let t = transfers;
       @if (t.initialLoading()) {
         <app-table-skeleton [columns]="columns" [rows]="query().pageSize" />
@@ -112,6 +116,8 @@ export class Transfers {
   private readonly warehousesService = inject(WarehousesService);
   private readonly permissions = inject(PermissionService);
   private readonly router = inject(Router);
+  private readonly dialogs = inject(TuiDialogService);
+  private readonly alert = inject(AlertService);
   private readonly route = inject(ActivatedRoute);
 
   protected readonly query = signal<StockTransferQuery>({ page: 1, pageSize: 20 });
@@ -149,8 +155,8 @@ export class Transfers {
     const canAdjust = this.permissions.has('products.adjust-stock');
     return canAdjust
       ? [
-          { id: 'receive', icon: '@tui.check', label: 'Receive' },
-          { id: 'cancel', icon: '@tui.ban', label: 'Cancel' },
+          { id: 'receive', icon: '@tui.check', label: 'Receive', visible: inTransit },
+          { id: 'cancel', icon: '@tui.ban', label: 'Cancel', visible: inTransit },
         ]
       : [];
   });
@@ -174,13 +180,38 @@ export class Transfers {
   }
 
   protected onAction(e: { action: string; id: string }): void {
+    if (e.action === 'receive') {
+      this.receive(e.id);
+      return;
+    }
+
     void this.router.navigate(['/stock', 'transfers', e.id], {
       queryParams: { action: e.action },
     });
   }
 
-  protected onSearch(search: string): void {
-    this.query.update((q) => ({ ...q, search: search || undefined, page: 1 }));
+  private receive(id: string): void {
+    this.dialogs
+      .open<boolean>(TUI_CONFIRM, {
+        label: 'Receive transfer?',
+        size: 's',
+        data: {
+          content: 'The stock is added to the destination warehouse.',
+          yes: 'Receive',
+          no: 'Back',
+        },
+      })
+      .pipe(
+        filter(Boolean),
+        switchMap(() => this.service.receiveTransfer(id)),
+      )
+      .subscribe({
+        next: () => {
+          this.alert.success('Transfer received. Stock updated.');
+          this.transfers.reload();
+        },
+        error: (e) => this.alert.error(toApiErrorResponse(e).message),
+      });
   }
 
   protected onPage(e: { page: number; pageSize: number }): void {

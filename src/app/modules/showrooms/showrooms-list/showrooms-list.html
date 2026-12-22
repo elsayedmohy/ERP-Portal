@@ -96,7 +96,7 @@
         [page]="page.page"
         [pageSize]="page.pageSize"
         [total]="page.total"
-        [actions]="['view', 'edit', 'delete']"
+        [actions]="rowActions()"
         (deleteRow)="onDelete($event)"
         (pageChange)="onPage($event)"
         baseRoute="/showrooms"

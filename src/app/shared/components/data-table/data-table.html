@@ -35,7 +35,7 @@
                   <strong>{{ value }}</strong>
                 }
                 @case ('money') {
-                   {{ value | number: '1.2-2' }}
+                   {{ value | money }}
                 }
                 @case ('number') {
                   {{ value | number }}
@@ -72,6 +72,12 @@
                     <span class="muted">{{ value }}%</span>
                   </div>
                 }
+                @case ('date') {
+                  {{ date(value) }}
+                }
+                @case ('datetime') {
+                  {{ value | dateTime }}
+                }
                 @case ('mono') {
                   <code>{{ value }}</code>
                 }
@@ -86,6 +92,7 @@
             <td tuiTd class="actions-col">
               <div class="row-actions">
                 @for (custom of customActions(); track custom.id) {
+                  @if (custom.visible?.(row) ?? true) {
                   <button
                     tuiIconButton
                     appearance="flat-grayscale"
@@ -97,6 +104,7 @@
                   >
                     {{ custom.label }}
                   </button>
+                  }
                 }
                 @for (extra of extraActions(); track extra.path) {
                   <a

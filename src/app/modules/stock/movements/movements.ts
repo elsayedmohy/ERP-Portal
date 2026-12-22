@@ -3,16 +3,16 @@ import { FormControl } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TuiStringHandler } from '@taiga-ui/cdk';
-import { catchError, map, of } from 'rxjs';
+import { Observable, catchError, of } from 'rxjs';
 import { DataTable } from '@shared/components/data-table/data-table';
 import { ErrorState } from '@shared/components/error-state/error-state';
-import { FilterBar } from '@shared/components/filter-bar/filter-bar';
+import { RemoteSelect } from '@shared/components/remote-select/remote-select';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { listState } from '@shared/data/list-state';
 import { TableSkeleton } from '@shared/ui/skeleton/table-skeleton';
 import { UI } from '@shared/ui';
-import { Column } from '../../models';
-import { Product } from '../../products/data/models';
+import { Column, PageQuery, PagedResult } from '../../models';
+import { ProductOption } from '../../products/data/models';
 import { ProductsService } from '../../products/data/products.service';
 import { Warehouse } from '../../warehouses/data/models';
 import { WarehousesService } from '../../warehouses/data/warehouses.service';
@@ -32,7 +32,7 @@ const MOVEMENT_LABELS: Record<StockMovementType, string> = {
 
 @Component({
   selector: 'app-stock-movements',
-  imports: [...UI, PageHeader, FilterBar, DataTable, ErrorState, TableSkeleton],
+  imports: [...UI, RemoteSelect, PageHeader, DataTable, ErrorState, TableSkeleton],
   template: `
     <div class="page">
       <app-page-header
@@ -44,16 +44,14 @@ const MOVEMENT_LABELS: Record<StockMovementType, string> = {
           { label: 'Movements' },
         ]"
       />
-      <app-filter-bar placeholder="Search product or SKU" [value]="query().search ?? ''" (search)="onSearch($event)">
-        <tui-textfield tuiChevron tuiTextfieldSize="m" [stringify]="productStringify">
-          <input tuiSelect placeholder="All products" [formControl]="productControl" />
-          <tui-data-list *tuiDropdown>
-            <button tuiOption type="button" [value]="null">All products</button>
-            @for (item of products(); track item.id) {
-              <button tuiOption type="button" [value]="item.id">{{ item.name }} · {{ item.sku }}</button>
-            }
-          </tui-data-list>
-        </tui-textfield>
+      <div class="filters">
+        <app-remote-select
+          placeholder="All products"
+          [control]="productControl"
+          [search]="searchProduct"
+          [getById]="getProduct"
+          [format]="productLabel"
+        />
         <tui-textfield tuiChevron tuiTextfieldSize="m" [stringify]="typeStringify">
           <input tuiSelect placeholder="All types" [formControl]="typeControl" />
           <tui-data-list *tuiDropdown>
@@ -72,7 +70,7 @@ const MOVEMENT_LABELS: Record<StockMovementType, string> = {
         <tui-textfield tuiTextfieldSize="m">
           <input tuiInput type="date" [formControl]="toControl" />
         </tui-textfield>
-      </app-filter-bar>
+      </div>
 
       @let m = movements;
       @if (m.initialLoading()) {
@@ -107,13 +105,11 @@ export class StockMovements {
     this.warehousesService.getById(this.warehouseId).pipe(catchError(() => of(null))),
     { initialValue: null as Warehouse | null },
   );
-  protected readonly products = toSignal(
-    this.productsService.list({ page: 1, pageSize: 100 }).pipe(
-      map((r) => r.items),
-      catchError(() => of([] as Product[])),
-    ),
-    { initialValue: [] as Product[] },
-  );
+  protected readonly searchProduct = (query: PageQuery): Observable<PagedResult<ProductOption>> =>
+    this.productsService.list(query);
+  protected readonly getProduct = (id: string): Observable<ProductOption> =>
+    this.productsService.getById(id);
+  protected readonly productLabel = (product: ProductOption): string => `${product.name} · ${product.sku}`;
 
   protected readonly productControl = new FormControl<string | null>(null);
   protected readonly typeControl = new FormControl<StockMovementType | null>(null);
@@ -130,7 +126,7 @@ export class StockMovements {
     { key: 'balanceAfter', label: 'Balance after', type: 'number' },
     { key: 'reason', label: 'Reason' },
     { key: 'createdByName', label: 'By' },
-    { key: 'createdAt', label: 'At' },
+    { key: 'createdAt', label: 'At', type: 'datetime' },
   ];
 
   constructor() {
@@ -151,16 +147,9 @@ export class StockMovements {
     });
   }
 
-  protected onSearch(search: string): void {
-    this.query.update((q) => ({ ...q, search: search || undefined, page: 1 }));
-  }
-
   protected onPage(e: { page: number; pageSize: number }): void {
     this.query.update((q) => ({ ...q, ...e }));
   }
-
-  protected readonly productStringify: TuiStringHandler<string | null> = (id) =>
-    this.products().find((p) => p.id === id)?.name ?? 'All products';
 
   protected readonly typeStringify: TuiStringHandler<StockMovementType | null> = (type) =>
     type ? MOVEMENT_LABELS[type] : 'All types';

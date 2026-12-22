@@ -64,7 +64,7 @@ import { ShippingService } from '../data/shipping.service';
             <div tuiNotification appearance="info" size="m">
               Cheapest for {{ governorateLabel(quote.governorate) }}:
               <strong>{{ cheapest.carrierName }}</strong>
-              at {{ cheapest.vehiclePrice | number: '1.2-2' }} per vehicle.
+              at {{ cheapest.vehiclePrice | money }} per vehicle.
             </div>
           }
 
@@ -98,7 +98,7 @@ import { ShippingService } from '../data/shipping.service';
                     </td>
                     <td tuiTd class="num">
                       @if (option.available && option.vehiclePrice !== null) {
-                        {{ option.vehiclePrice | number: '1.2-2' }}
+                        {{ option.vehiclePrice | money }}
                       } @else {
                         —
                       }

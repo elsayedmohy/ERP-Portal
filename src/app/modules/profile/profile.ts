@@ -13,7 +13,7 @@ import { formatDateTime } from '@shared/utils/format';
       <app-page-header
         heading="My profile"
         subtitle="Your account details and active session"
-        [breadcrumbs]="[{ label: 'Home', link: '/dashboard' }, { label: 'Profile' }]"
+        [breadcrumbs]="[{ label: 'Home', link: '/' }, { label: 'Profile' }]"
       >
         <button
           tuiButton

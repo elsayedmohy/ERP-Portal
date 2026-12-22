@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -8,6 +7,7 @@ import { PermissionService } from '@core/auth/permission.service';
 import { AlertService } from '@core/services/alert.service';
 import { toApiErrorResponse } from '@core/utils/api-error.util';
 import { FieldError } from '@shared/forms/field-error';
+import { lookup } from '@shared/data/lookup';
 import { requiredText } from '@shared/forms/form-utils';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import { HasPermissionDirective } from '@shared/directives/has-permission.directive';
@@ -17,7 +17,6 @@ import { StatusBadge } from '@shared/components/status-badge/status-badge';
 import { UI } from '@shared/ui';
 import { Warehouse } from '../../warehouses/data/models';
 import { WarehousesService } from '../../warehouses/data/warehouses.service';
-import { Product } from '../../products/data/models';
 import { ProductsService } from '../../products/data/products.service';
 import { StockTransfer } from '../data/models';
 import { StockService } from '../data/stock.service';
@@ -26,7 +25,6 @@ import { StockService } from '../data/stock.service';
   selector: 'app-transfer-detail',
   imports: [
     ...UI,
-    DatePipe,
     PageHeader,
     PageLoader,
     ErrorState,
@@ -50,6 +48,9 @@ import { StockService } from '../data/stock.service';
       } @else if (error()) {
         <app-error-state [message]="error()!" (retry)="load()" />
       } @else if (transfer(); as item) {
+        @if (formError()) {
+          <div tuiNotification appearance="negative" size="m">{{ formError() }}</div>
+        }
         <div tuiCardLarge appearance="outline-grayscale">
           <dl class="details">
             <dt>Status</dt>
@@ -61,14 +62,14 @@ import { StockService } from '../data/stock.service';
             <dt>Reason</dt>
             <dd>{{ item.reason }}</dd>
             <dt>Dispatched</dt>
-            <dd>{{ item.dispatchedAt | date: 'medium' }}</dd>
+            <dd>{{ item.dispatchedAt | dateTime }}</dd>
             @if (item.receivedAt) {
               <dt>Received</dt>
-              <dd>{{ item.receivedAt | date: 'medium' }}</dd>
+              <dd>{{ item.receivedAt | dateTime }}</dd>
             }
             @if (item.cancelledAt) {
               <dt>Cancelled</dt>
-              <dd>{{ item.cancelledAt | date: 'medium' }} · {{ item.cancelReason }}</dd>
+              <dd>{{ item.cancelledAt | dateTime }} · {{ item.cancelReason }}</dd>
             }
           </dl>
 
@@ -116,9 +117,6 @@ import { StockService } from '../data/stock.service';
         @if (showCancel()) {
           <form tuiCardLarge appearance="outline-grayscale" tuiForm="m" [formGroup]="cancelForm" (ngSubmit)="cancel()">
             <header tuiHeader="h5"><h3 tuiTitle>Cancel transfer</h3></header>
-            @if (formError()) {
-              <div tuiNotification appearance="negative" size="m">{{ formError() }}</div>
-            }
             <tui-textfield>
               <label tuiLabel>Reason</label>
               <input tuiInput formControlName="reason" maxlength="500" />
@@ -166,12 +164,9 @@ export class TransferDetail {
     ),
     { initialValue: [] as Warehouse[] },
   );
-  protected readonly products = toSignal(
-    this.productsService.list({ page: 1, pageSize: 100 }).pipe(
-      map((r) => r.items),
-      catchError(() => of([] as Product[])),
-    ),
-    { initialValue: [] as Product[] },
+  private readonly products = lookup(
+    computed(() => this.transfer()?.lines.map((line) => line.productId) ?? []),
+    (id) => this.productsService.getById(id),
   );
   protected readonly cancelForm = new FormGroup({
     reason: requiredText(500),
@@ -199,6 +194,7 @@ export class TransferDetail {
   protected receive(): void {
     if (this.busy()) return;
     this.busy.set(true);
+    this.formError.set(null);
     this.service.receiveTransfer(this.transferId).subscribe({
       next: () => {
         this.busy.set(false);
@@ -219,6 +215,7 @@ export class TransferDetail {
       return;
     }
     this.busy.set(true);
+    this.formError.set(null);
     this.service
       .cancelTransfer(this.transferId, { reason: this.cancelForm.controls.reason.value.trim() })
       .subscribe({
@@ -249,10 +246,10 @@ export class TransferDetail {
   }
 
   protected productLabel(id: string): string {
-    return this.products().find((p) => p.id === id)?.name ?? id;
+    return this.products().get(id)?.name ?? id;
   }
 
   protected productSku(id: string): string {
-    return this.products().find((p) => p.id === id)?.sku ?? '';
+    return this.products().get(id)?.sku ?? '';
   }
 }

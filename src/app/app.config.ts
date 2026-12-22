@@ -27,9 +27,10 @@ export const appConfig: ApplicationConfig = {
     }),
     tuiInputDateOptionsProvider({
       valueTransformer: {
-        fromControlValue: (value: Date | null): TuiDay | null =>
-          value && TuiDay.fromUtcNativeDate(value),
-        toControlValue: (value: TuiDay | null): string | null => value?.toString() || null,
+        // Form values are the API's yyyy-MM-dd strings, both ways.
+        fromControlValue: (value: string | null): TuiDay | null =>
+          value ? TuiDay.jsonParse(value) : null,
+        toControlValue: (value: TuiDay | null): string | null => value?.toJSON() ?? null,
       },
     }),
   ],

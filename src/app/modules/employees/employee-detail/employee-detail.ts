@@ -51,7 +51,7 @@ import { EmployeesService } from '../data/employees.service';
             <dt>Position</dt><dd>{{ e.position }}</dd>
             <dt>Hire date</dt><dd>{{ e.hireDate }}</dd>
             @if (canViewSalary) {
-              <dt>Salary</dt><dd>{{ e.salary ?? '—' }}</dd>
+              <dt>Salary</dt><dd>{{ e.salary | money }}</dd>
             }
           </dl>
         </section>
@@ -95,7 +95,7 @@ export class EmployeeDetail {
       .open<boolean>(TUI_CONFIRM, {
         label: 'Delete employee?',
         size: 's',
-        data: { content: 'The employee will be permanently removed.', yes: 'Delete', no: 'Cancel' },
+        data: { content: 'The employee will be archived.', yes: 'Delete', no: 'Cancel' },
       })
       .pipe(filter(Boolean), switchMap(() => this.service.delete(this.id())))
       .subscribe({

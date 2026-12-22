@@ -43,6 +43,9 @@ export interface Product {
   materialId: string | null;
 }
 
+/** What the list and the details response share, enough to pick a product. */
+export type ProductOption = Pick<Product, 'id' | 'name' | 'sku' | 'unitPrice'>;
+
 export interface ProductDetails {
   id: string;
   name: string;

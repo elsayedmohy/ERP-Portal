@@ -10,11 +10,10 @@ import { PageHeader } from '@shared/components/page-header/page-header';
 import { PageLoader } from '@shared/components/page-loader/page-loader';
 import { StatusBadge } from '@shared/components/status-badge/status-badge';
 import { PURCHASE_ORDER_STATUS_LABELS, PAYMENT_TERMS_LABELS, PaymentTerms } from '@shared/data/labels';
+import { lookup } from '@shared/data/lookup';
 import { HasPermissionDirective } from '@shared/directives/has-permission.directive';
 import { UI } from '@shared/ui';
-import { Product } from '../../products/data/models';
 import { ProductsService } from '../../products/data/products.service';
-import { Supplier } from '../../suppliers/data/models';
 import { SuppliersService } from '../../suppliers/data/suppliers.service';
 import { Warehouse } from '../../warehouses/data/models';
 import { WarehousesService } from '../../warehouses/data/warehouses.service';
@@ -105,14 +104,14 @@ import { PurchaseOrdersService } from '../data/purchase-orders.service';
                     <td tuiTd>{{ productName(line.productId) }}</td>
                     <td tuiTd><code>{{ productSku(line.productId) }}</code></td>
                     <td tuiTd class="num">{{ line.quantity }}</td>
-                    <td tuiTd class="num">{{ line.unitCost | number: '1.2-2' }}</td>
-                    <td tuiTd class="num">{{ line.quantity * line.unitCost | number: '1.2-2' }}</td>
+                    <td tuiTd class="num">{{ line.unitCost | money }}</td>
+                    <td tuiTd class="num">{{ line.quantity * line.unitCost | money }}</td>
                   </tr>
                 }
               </tbody>
             </table>
             <footer class="total">
-              Total: <strong>{{ po.totalAmount | number: '1.2-2' }}</strong>
+              Total: <strong>{{ po.totalAmount | money }}</strong>
             </footer>
           </section>
 
@@ -163,12 +162,9 @@ export class PurchaseOrderDetail {
   protected readonly error = signal<string | null>(null);
   protected readonly actionError = signal<string | null>(null);
   protected readonly order = signal<PurchaseOrderDetails | null>(null);
-  protected readonly suppliers = toSignal(
-    this.suppliersService.list({ page: 1, pageSize: 100 }).pipe(
-      map((r) => r.items),
-      catchError(() => of([] as Supplier[])),
-    ),
-    { initialValue: [] as Supplier[] },
+  private readonly suppliers = lookup(
+    computed(() => [this.order()?.supplierId]),
+    (id) => this.suppliersService.getById(id),
   );
   protected readonly warehouses = toSignal(
     this.warehousesService.list({ page: 1, pageSize: 100 }).pipe(
@@ -177,12 +173,9 @@ export class PurchaseOrderDetail {
     ),
     { initialValue: [] as Warehouse[] },
   );
-  protected readonly products = toSignal(
-    this.productsService.list({ page: 1, pageSize: 100 }).pipe(
-      map((r) => r.items),
-      catchError(() => of([] as Product[])),
-    ),
-    { initialValue: [] as Product[] },
+  private readonly products = lookup(
+    computed(() => this.order()?.lines.map((line) => line.productId) ?? []),
+    (id) => this.productsService.getById(id),
   );
 
   protected readonly canWrite = computed(() => this.permissions.has('purchase-orders.write'));
@@ -190,7 +183,7 @@ export class PurchaseOrderDetail {
     this.permissions.has('purchase-orders.update-status'),
   );
   protected readonly supplier = computed(() =>
-    this.suppliers().find((item) => item.id === this.order()?.supplierId),
+    this.suppliers().get(this.order()?.supplierId ?? ''),
   );
 
   constructor() {
@@ -251,10 +244,10 @@ export class PurchaseOrderDetail {
   }
 
   protected productName(id: string): string {
-    return this.products().find((item) => item.id === id)?.name ?? id;
+    return this.products().get(id)?.name ?? id;
   }
 
   protected productSku(id: string): string {
-    return this.products().find((item) => item.id === id)?.sku ?? '';
+    return this.products().get(id)?.sku ?? '';
   }
 }

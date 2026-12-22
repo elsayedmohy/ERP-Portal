@@ -207,10 +207,10 @@
                   <code>{{ line.sku }}</code>
                 </td>
                 <td tuiTd class="num">{{ line.quantity }}</td>
-                <td tuiTd class="num">{{ line.unitPrice | number: '1.2-2' }}</td>
-                <td tuiTd class="num">{{ line.discount | number: '1.2-2' }}</td>
+                <td tuiTd class="num">{{ line.unitPrice | money }}</td>
+                <td tuiTd class="num">{{ line.discount | money }}</td>
                 <td tuiTd class="num">
-                  {{ lineTotal(line.quantity, line.unitPrice, line.discount) | number: '1.2-2' }}
+                  {{ lineTotal(line.quantity, line.unitPrice, line.discount) | money }}
                 </td>
               </tr>
             }
@@ -218,7 +218,7 @@
         </table>
         <div class="total">
           <span class="muted">Total</span>
-          <strong>{{ order.totalAmount | number: '1.2-2' }}</strong>
+          <strong>{{ order.totalAmount | money }}</strong>
         </div>
       </section>
 
@@ -271,15 +271,15 @@
         <div class="grid-2">
           <dl class="dl">
             <dt>Goods</dt>
-            <dd>{{ checkout.goodsAmount | number: '1.2-2' }}</dd>
+            <dd>{{ checkout.goodsAmount | money }}</dd>
             <dt>Shipping</dt>
-            <dd>{{ checkout.shippingAmount | number: '1.2-2' }}</dd>
+            <dd>{{ checkout.shippingAmount | money }}</dd>
             <dt>Total</dt>
             <dd>
-              <strong>{{ checkout.totalAmount | number: '1.2-2' }}</strong>
+              <strong>{{ checkout.totalAmount | money }}</strong>
             </dd>
             <dt>Expires at</dt>
-            <dd>{{ checkout.expiresAt | date: 'medium' }}</dd>
+            <dd>{{ checkout.expiresAt | dateTime }}</dd>
           </dl>
 
           @if (activeCheckout()) {
@@ -339,7 +339,7 @@
             @for (vehicle of checkout.vehicles; track $index) {
               <tr>
                 <td tuiTd>{{ vehicle.carrierName }}</td>
-                <td tuiTd class="num">{{ vehicle.price | number: '1.2-2' }}</td>
+                <td tuiTd class="num">{{ vehicle.price | money }}</td>
               </tr>
             }
           </tbody>
@@ -371,7 +371,7 @@
           </div>
         } @else if (checkout.status === 'Failed') {
           <div tuiNotification appearance="negative" size="m">
-            This checkout did not complete. No money was taken.
+            This checkout did not complete.
           </div>
         }
       </section>
@@ -391,12 +391,12 @@
             <dt>Governorate</dt>
             <dd>{{ governorateLabel(shipment.governorate) }}</dd>
             <dt>Total cost</dt>
-            <dd>{{ shipment.totalCost | number: '1.2-2' }}</dd>
+            <dd>{{ shipment.totalCost | money }}</dd>
             <dt>Booked at</dt>
-            <dd>{{ shipment.bookedAt | date: 'medium' }}</dd>
+            <dd>{{ shipment.bookedAt | dateTime }}</dd>
             @if (shipment.cancelledAt) {
               <dt>Cancelled at</dt>
-              <dd>{{ shipment.cancelledAt | date: 'medium' }}</dd>
+              <dd>{{ shipment.cancelledAt | dateTime }}</dd>
             }
           </dl>
         </div>
@@ -416,7 +416,7 @@
                 <td tuiTd>{{ vehicle.carrierName }}</td>
                 <td tuiTd>{{ vehicle.plateNumber ?? '—' }}</td>
                 <td tuiTd>{{ vehicle.driverPhone ?? '—' }}</td>
-                <td tuiTd class="num">{{ vehicle.price | number: '1.2-2' }}</td>
+                <td tuiTd class="num">{{ vehicle.price | money }}</td>
               </tr>
             }
           </tbody>
@@ -441,7 +441,7 @@
           <tbody tuiTbody>
             @for (entry of history(); track $index) {
               <tr>
-                <td tuiTd>{{ entry.changedAt | date: 'medium' }}</td>
+                <td tuiTd>{{ entry.changedAt | dateTime }}</td>
                 <td tuiTd>
                   @if (entry.fromStatus) {
                     <span class="muted">{{ statusLabel(entry.fromStatus) }} → </span>

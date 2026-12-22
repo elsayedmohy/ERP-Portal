@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, OnDestroy, computed, effect, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TuiDialogService } from '@taiga-ui/core';
@@ -41,7 +40,7 @@ import { ReasonDialog, ReasonDialogData } from '../reason-dialog/reason-dialog';
 
 @Component({
   selector: 'app-order-detail',
-  imports: [...UI, DatePipe, PageHeader, StatusBadge, PageLoader, ErrorState],
+  imports: [...UI, PageHeader, StatusBadge, PageLoader, ErrorState],
   templateUrl: './order-detail.html',
   styles: `
     .dl {
@@ -150,6 +149,7 @@ export class OrderDetail implements OnDestroy {
       !!order &&
       ['Confirmed', 'Preparing'].includes(order.status) &&
       !this.shipment() &&
+      !this.activeCheckout() &&
       this.permissions.has(PERMISSION.shipmentsBook)
     );
   });
@@ -160,6 +160,7 @@ export class OrderDetail implements OnDestroy {
       !!order &&
       !order.invoiceId &&
       ['Draft', 'Confirmed'].includes(order.status) &&
+      !this.shipment() &&
       !this.activeCheckout() &&
       this.permissions.has(PERMISSION.ordersCheckout)
     );

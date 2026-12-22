@@ -12,6 +12,7 @@ import { ErrorState } from '@shared/components/error-state/error-state';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { HasPermissionDirective } from '@shared/directives/has-permission.directive';
 import { entityForm } from '@shared/forms/entity-form';
+import { FieldError } from '@shared/forms/field-error';
 import { requiredText } from '@shared/forms/form-utils';
 import { listState } from '@shared/data/list-state';
 import { TableSkeleton } from '@shared/ui/skeleton/table-skeleton';
@@ -22,7 +23,7 @@ import { DepartmentRequest } from './data/models';
 
 @Component({
   selector: 'app-departments',
-  imports: [...UI, PageHeader, DataTable, EmptyState, ErrorState, TableSkeleton, HasPermissionDirective],
+  imports: [...UI, FieldError, PageHeader, DataTable, EmptyState, ErrorState, TableSkeleton, HasPermissionDirective],
   template: `
     <div class="page">
       <app-page-header
@@ -57,16 +58,17 @@ import { DepartmentRequest } from './data/models';
           />
         }
       }
-      <ng-template let-observer [tuiDialogOptions]="{ size: 's', label: state.isEdit() ? 'Edit department' : 'New department' }" [(tuiDialog)]="dialogOpen">
+      <ng-template let-observer [tuiDialogOptions]="{ size: 's', label: state.isEdit() ? 'Edit department' : 'New department' }" [tuiDialog]="dialogOpen()" (tuiDialogChange)="setDialog($event)">
         <form tuiForm="m" [formGroup]="form" (ngSubmit)="state.submit()">
-          @if (state.formError()) { <div tuiNotification appearance="negative" size="s">{{ state.formError() }}</div> }
+          @if (state.formError() ?? state.loadError()) { <div tuiNotification appearance="negative" size="s">{{ state.formError() ?? state.loadError() }}</div> }
           <tui-textfield>
             <label tuiLabel>Name</label>
             <input formControlName="name" tuiInput placeholder="Engineering" maxlength="100" />
           </tui-textfield>
+          <app-field-error [control]="form.controls.name" />
           <footer>
             <button tuiButton appearance="secondary" size="m" type="button" (click)="observer.complete()">Cancel</button>
-            <button tuiButton size="m" type="submit" [disabled]="state.saving()">{{ state.saving() ? 'Saving…' : state.isEdit() ? 'Update' : 'Save' }}</button>
+            <button tuiButton size="m" type="submit" [disabled]="state.saving() || state.loading()">{{ state.saving() ? 'Saving…' : state.isEdit() ? 'Update' : 'Save' }}</button>
           </footer>
         </form>
       </ng-template>
@@ -100,13 +102,20 @@ export class Departments {
     onSaved: (_, { created }) => {
       this.alert.success(created ? 'Department created.' : 'Department updated.');
       this.departments.reload();
-      this.dialogOpen.set(false);
-      this.id.set(undefined);
-      this.form.reset({ name: '' });
+      this.setDialog(false);
     },
   });
 
-  protected openNew(): void { this.id.set(undefined); this.form.reset({ name: '' }); this.dialogOpen.set(true); }
+  protected openNew(): void {
+    this.dialogOpen.set(true);
+  }
+
+  protected setDialog(open: boolean): void {
+    this.dialogOpen.set(open);
+    if (open) return;
+    this.id.set(undefined);
+    this.state.reset();
+  }
   protected edit(id: string): void { this.id.set(id); this.dialogOpen.set(true); }
   protected onPage(e: { page: number; pageSize: number }): void { this.query.update((q) => ({ ...q, ...e })); }
 
