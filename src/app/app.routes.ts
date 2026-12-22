@@ -49,7 +49,6 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./modules/errors/forbidden/forbidden').then((m) => m.Forbidden),
       },
-      // Level 1
       {
         path: 'users',
         canActivate: [permissionGuard(P.usersRead)],
@@ -138,17 +137,6 @@ export const routes: Routes = [
         canActivate: [permissionGuard(P.departmentsRead)],
         loadChildren: () => import('./modules/departments/departments.routes'),
       },
-      // Level 2
-      { path: 'projects', loadChildren: () => import('./modules/projects/projects.routes') },
-      { path: 'tasks', loadChildren: () => import('./modules/tasks/tasks.routes') },
-      // Level 3
-      { path: 'reports', loadChildren: () => import('./modules/reports/reports.routes') },
-      { path: 'automation', loadChildren: () => import('./modules/automation/automation.routes') },
-      {
-        path: 'notifications',
-        loadChildren: () => import('./modules/notifications/notifications.routes'),
-      },
-      { path: 'audit', loadChildren: () => import('./modules/audit/audit.routes') },
     ],
   },
   { path: '**', redirectTo: '' },

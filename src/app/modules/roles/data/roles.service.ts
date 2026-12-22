@@ -2,7 +2,7 @@ import { inject, Service } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from '@core/http/api.service';
 import { PagedResult, PageQuery } from '../../models';
-import { RoleRequest, RoleResponse, RoleSummery } from './models';
+import { RoleRequest, RoleResponse } from './models';
 
 @Service()
 export class RolesService {
@@ -10,10 +10,6 @@ export class RolesService {
 
   list(query?: PageQuery): Observable<PagedResult<RoleResponse>> {
     return this.api.get<PagedResult<RoleResponse>>(`roles`, { params: query });
-  }
-
-  listSummery(query?: PageQuery): Observable<PagedResult<RoleSummery>> {
-    return this.api.get<PagedResult<RoleSummery>>(`roles`, { params: query });
   }
 
   getById(id: string): Observable<RoleResponse> {

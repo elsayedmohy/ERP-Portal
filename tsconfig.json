@@ -15,8 +15,7 @@
     "module": "preserve",
     "paths": {
       "@core/*": ["./src/app/core/*"],
-      "@shared/*": ["./src/app/shared/*"],
-      "@mock/*": ["./src/app/mock/*"]
+      "@shared/*": ["./src/app/shared/*"]
     }
   },
   "angularCompilerOptions": {

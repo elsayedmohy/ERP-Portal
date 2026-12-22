@@ -1,129 +1,87 @@
 <div class="page">
-  <app-page-header
-    heading="Dashboard"
-    subtitle="Overview of sales, inventory, finance and project work"
-  >
-    <tui-segmented size="s">
-      <button type="button">7 days</button>
-      <button type="button">30 days</button>
-      <button type="button">12 months</button>
-    </tui-segmented>
-  </app-page-header>
+  <app-page-header heading="Dashboard" [subtitle]="period()" />
 
-  <div class="stats">
-    @for (stat of stats; track stat.label) {
+  @if (loading()) {
+    <page-loader />
+  } @else if (error()) {
+    <app-error-state heading="Couldn't load dashboard" [message]="error()!" (retry)="load()" />
+  } @else if (data(); as data) {
+    <div class="stats">
       <app-stat-card
-        [label]="stat.label"
-        [value]="stat.value"
-        [icon]="stat.icon"
-        [trend]="stat.trend"
-        [positive]="stat.positive"
+        label="Net sales, last 12 months"
+        [value]="amount(netSales())"
+        [title]="money(netSales())"
       />
-    }
-  </div>
-
-  <div class="grid-3">
-    <section tuiCardLarge appearance="outline-grayscale" class="span-2">
-      <header tuiHeader="h5">
-        <h3 tuiTitle>
-          Sales
-          <span tuiSubtitle>Revenue in thousands, last 12 months</span>
-        </h3>
-        <a tuiAccessories tuiButton appearance="flat" size="s" routerLink="/reports/sales"
-          >Full report</a
-        >
-      </header>
-      <tui-axes
-        class="chart"
-        [axisXLabels]="salesLabels"
-        [axisYLabels]="['0', '50k', '100k']"
-        [horizontalLines]="2"
-        [verticalLines]="11"
-      >
-        <tui-line-chart
-          [value]="sales"
-          [x]="0"
-          [y]="0"
-          [width]="11"
-          [height]="100"
-          [smoothingFactor]="40"
-          [filled]="true"
-        />
-      </tui-axes>
-    </section>
+      <app-stat-card
+        label="Overdue amount"
+        icon="@tui.calendar-clock"
+        [value]="amount(data.overdue.amount)"
+        [title]="money(data.overdue.amount)"
+      />
+      <app-stat-card
+        label="Overdue invoices"
+        icon="@tui.file-text"
+        [value]="count(data.overdue.count)"
+      />
+      <app-stat-card
+        label="Items below reorder level"
+        icon="@tui.trending-down"
+        [value]="count(data.belowReorderLevel.count)"
+      />
+    </div>
 
     <section tuiCardLarge appearance="outline-grayscale">
       <header tuiHeader="h5">
         <h3 tuiTitle>
-          Invoices by status
-          <span tuiSubtitle>Current quarter</span>
+          Net sales by month
+          <span tuiSubtitle>EGP, without tax and after credit notes</span>
         </h3>
       </header>
-      <div class="ring">
-        <tui-ring-chart size="m" [value]="invoicesByStatus.values" />
-        <ul class="legend">
-          @for (label of invoicesByStatus.labels; track label; let i = $index) {
-            <li>
-              <span
-                class="dot"
-                [style.background]="'var(--tui-chart-categorical-0' + i + ')'"
-              ></span>
-              {{ label }} <strong>{{ invoicesByStatus.values[i] }}</strong>
-            </li>
+      <app-monthly-sales [sales]="data.monthlySales" />
+    </section>
+
+    <div class="grid-2">
+      <section tuiCardLarge appearance="outline-grayscale">
+        <header tuiHeader="h5"><h3 tuiTitle>Top products</h3></header>
+        <app-ranking [rows]="products()" />
+      </section>
+      <section tuiCardLarge appearance="outline-grayscale">
+        <header tuiHeader="h5"><h3 tuiTitle>Top showrooms</h3></header>
+        <app-ranking [rows]="showrooms()" />
+      </section>
+    </div>
+
+    <section tuiCardLarge appearance="outline-grayscale">
+      <header tuiHeader="h5">
+        <h3 tuiTitle>
+          Below reorder level
+          @if (data.belowReorderLevel.count > data.belowReorderLevel.items.length) {
+            <span tuiSubtitle
+              >The {{ data.belowReorderLevel.items.length }} furthest below, of
+              {{ data.belowReorderLevel.count | number }}</span
+            >
           }
-        </ul>
-      </div>
-    </section>
-  </div>
-
-  <div class="grid-2">
-    <section tuiCardLarge appearance="outline-grayscale">
-      <header tuiHeader="h5">
-        <h3 tuiTitle>
-          Tasks by status
-          <span tuiSubtitle>All active projects</span>
         </h3>
-        <a tuiAccessories tuiButton appearance="flat" size="s" routerLink="/reports/tasks"
-          >Task report</a
+        <a
+          *hasPermission="'products.read'"
+          tuiAccessories
+          tuiButton
+          appearance="flat"
+          size="s"
+          routerLink="/stock/low"
+          >View all</a
         >
       </header>
-      <tui-axes
-        class="chart"
-        [axisXLabels]="tasksByStatus.labels"
-        [axisYLabels]="['0', '25']"
-        [horizontalLines]="1"
-      >
-        <tui-bar-chart [max]="25" [value]="tasksByStatus.values" />
-      </tui-axes>
+      @if (data.belowReorderLevel.items.length) {
+        <app-data-table
+          [columns]="stockColumns"
+          [rows]="data.belowReorderLevel.items"
+          [pageSize]="data.belowReorderLevel.items.length"
+          [actions]="[]"
+        />
+      } @else {
+        <p class="muted">Every item is at or above its reorder level.</p>
+      }
     </section>
-
-    <section tuiCardLarge appearance="outline-grayscale">
-      <header tuiHeader="h5">
-        <h3 tuiTitle>Low stock</h3>
-        <a tuiAccessories tuiButton appearance="flat" size="s" routerLink="/reports/inventory"
-          >Inventory report</a
-        >
-      </header>
-      <app-data-table
-        [columns]="stockColumns"
-        [rows]="lowStock"
-        baseRoute="/products"
-        [actions]="[]"
-        [extraActions]="[{ icon: '@tui.package-plus', label: 'Adjust stock', path: 'stock' }]"
-      />
-    </section>
-  </div>
-
-  <section tuiCardLarge appearance="outline-grayscale">
-    <header tuiHeader="h5">
-      <h3 tuiTitle>Recent orders</h3>
-      <a tuiAccessories tuiButton appearance="flat" size="s" routerLink="/orders">View all</a>
-    </header>
-    <app-data-table
-      [columns]="orderColumns"
-      [rows]="recentOrders"
-      baseRoute="/orders"
-      [actions]="['view']"
-    />
-  </section>
+  }
 </div>

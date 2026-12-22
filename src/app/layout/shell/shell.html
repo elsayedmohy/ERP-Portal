@@ -20,25 +20,6 @@
   </button>
 
   <button
-    tuiIconButton
-    iconStart="@tui.bell"
-    type="button"
-    tuiDropdownAuto
-    [tuiDropdown]="notificationsMenu"
-    [(tuiDropdownOpen)]="notificationsOpen"
-  >
-    Notifications
-  </button>
-  <ng-template #notificationsMenu>
-    <div class="notifications">
-      <header class="notifications__head">
-        <strong>Notifications</strong>
-      </header>
-      <p class="notifications__empty">No notifications yet.</p>
-    </div>
-  </ng-template>
-
-  <button
     type="button"
     class="avatar-btn"
     tuiDropdownAuto
@@ -62,9 +43,6 @@
 
       <tui-opt-group>
         <a tuiOption iconStart="@tui.user" routerLink="/profile">My profile</a>
-        <a tuiOption iconStart="@tui.bell-ring" routerLink="/notifications/preferences"
-          >Notification preferences</a
-        >
       </tui-opt-group>
       <tui-opt-group>
         <button tuiOption iconStart="@tui.log-out" (click)="auth.logout()">Logout</button>
@@ -98,7 +76,6 @@
     }
 
     <footer>
-      <a tuiAsideItem iconStart="@tui.bell" routerLink="/notifications">Notifications</a>
       <button
         tuiAsideItem
         type="button"

@@ -46,9 +46,6 @@ const TEXT = ['Lorem ipsum', 'Dolor sit amet', 'Consectetur', 'Adipiscing elit',
                         <span class="box box_pill box_pill-s" [tuiSkeleton]="true"></span>
                       </span>
                     }
-                    @case ('progress') {
-                      <span class="box box_bar" [tuiSkeleton]="true"></span>
-                    }
                     @case ('money') {
                       <span [tuiSkeleton]="'00,000.00'"></span>
                     }

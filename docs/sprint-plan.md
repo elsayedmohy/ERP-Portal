@@ -14,9 +14,9 @@ plus a few small backend items (section 7).
 | --- | --- | --- |
 | 0. Foundation to checkout | Old sprints 0–6 on the real API | Merged |
 | 1. Bug fixes | Fix what the investigation found in sprints 0–6 | Merged in both projects |
-| 2. Invoicing | Invoices, payments, credit notes, PDF, pay online | Merged in the portal; the backend part (`order_paid`) is not merged yet |
-| 3. Payments review and exports | Failed refunds, webhook events, Excel export | Built, not merged |
-| 4. Dashboard and cleanup | Real dashboard, no fake data anywhere | |
+| 2. Invoicing | Invoices, payments, credit notes, PDF, pay online | Merged in both projects |
+| 3. Payments review and exports | Failed refunds, webhook events, Excel export | Merged |
+| 4. Dashboard and cleanup | Real dashboard, no fake data anywhere | Built, not merged |
 | 5. Release | Portal deployed, CI, checks for every role | |
 
 ```mermaid
@@ -31,12 +31,7 @@ flowchart LR
 Phases 3 and 4 do not depend on each other. Both edit `shell.ts` and `app.routes.ts`, so expect a
 small merge conflict if they run at the same time.
 
-### Screens that still show mock data
-
-| Screens | Phase | What happens |
-| --- | --- | --- |
-| Dashboard | 4 | Rebuilt on the API |
-| Projects, Tasks, Automation, Audit, Reports, Notifications | 4 | Removed: the backend has no such feature |
+No screen shows mock data any more.
 
 ## 2. How to work
 
@@ -172,18 +167,21 @@ yearly export downloads and opens.
 
 ### 4a. Dashboard (DSH-01 to DSH-03)
 
-- [ ] Rebuild on `GET /dashboard`: 12 months of net sales, top 10 products and showrooms, overdue count
+- [x] Rebuild on `GET /dashboard`: 12 months of net sales, top 10 products and showrooms, overdue count
       and amount, items below reorder level, and the time the figures were generated.
 
 ### 4b. Cleanup
 
-- [ ] Remove Projects, Tasks, Automation, Audit, Reports and Notifications: modules, routes, menu entries,
+- [x] Remove Projects, Tasks, Automation, Audit, Reports and Notifications: modules, routes, menu entries,
       the bell and "Notification preferences".
-- [ ] Remove unused code: `roleGuard`,
+- [x] Remove unused code: `roleGuard`,
       `modules/constants.ts`, `core/models.ts`, `listSummery`, `placeholderPage`, and `ConfirmDialog` once
       nothing uses it.
-- [ ] Merge the duplicate warehouses service (`users/data`) and materials service (`products/data`).
-- [ ] Delete `src/app/mock` and the `@mock` path in `tsconfig.json`.
+- [x] Merge the duplicate warehouses service (`users/data`) and materials service (`products/data`).
+- [x] Delete `src/app/mock` and the `@mock` path in `tsconfig.json`.
+
+- [x] Also removed, because only the mock screens used them: the `@taiga-ui/addon-charts` package, the
+      table's progress column, and the trend on `StatCard`.
 
 **Finished when:** `grep -r "@mock" src` finds nothing, every menu entry opens a real screen, and the
 dashboard matches the API.
@@ -207,7 +205,7 @@ dashboard matches the API.
 
 ### 5b. Quality
 
-- [ ] Portal CI: build, tests, and a check that fails on `@mock`.
+- [ ] Portal CI: build and tests.
 - [ ] Tests for order actions, checkout states, and invoice payments and credit notes.
 - [ ] One happy path for each role: Admin, Manager, InventoryManager, Accountant, Sales, ShowroomUser, User,
       and one custom role.
@@ -236,7 +234,7 @@ the smoke script and the role list pass.
 | 1 | What happens when a paid order is cancelled? | **Decided 2026-12-22: refused** (409 `order_paid`) until credit notes cover its whole invoice | Decided |
 | 2 | Should a page refresh keep the user signed in? | Keep today's behaviour for release. Changing it safely means moving the refresh token to an HttpOnly cookie in the backend | Phase 5 |
 | 3 | Is the portal English only, or also Arabic? | **Decided 2026-12-22: English only.** No translation or right-to-left work in any phase | Decided |
-| 4 | Are reports or a WhatsApp message log needed? | Not for this release: neither has an endpoint | Phase 4 |
+| 4 | Are reports or a WhatsApp message log needed? | Not for this release: neither has an endpoint. The mock reports are removed | A later release |
 
 ## 9. Old sprints to phases
 

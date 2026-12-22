@@ -30,8 +30,7 @@ export type ColumnType =
   | 'mono'
   | 'stock'
   | 'date'
-  | 'datetime'
-  | 'progress';
+  | 'datetime';
 
 export interface Column<T = any> {
   key: string;
