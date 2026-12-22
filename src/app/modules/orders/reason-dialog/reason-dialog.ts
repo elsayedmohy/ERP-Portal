@@ -8,6 +8,8 @@ import { UI } from '@shared/ui';
 export interface ReasonDialogData {
   message: string;
   confirmLabel: string;
+  /** 'Reason' when left out. */
+  fieldLabel?: string;
 }
 
 @Component({
@@ -18,7 +20,7 @@ export interface ReasonDialogData {
 
     <div class="field">
       <tui-textfield>
-        <label tuiLabel>Reason</label>
+        <label tuiLabel>{{ context.data.fieldLabel ?? 'Reason' }}</label>
         <textarea tuiTextarea [formControl]="reason" maxlength="500" [rows]="3"></textarea>
       </tui-textfield>
       <app-field-error [control]="reason" />
@@ -28,7 +30,7 @@ export interface ReasonDialogData {
       <button tuiButton appearance="secondary" size="m" type="button" (click)="cancel()">
         Back
       </button>
-      <button tuiButton appearance="destructive" size="m" type="button" (click)="confirm()">
+      <button tuiButton appearance="primary-destructive" size="m" type="button" (click)="confirm()">
         {{ context.data.confirmLabel }}
       </button>
     </footer>

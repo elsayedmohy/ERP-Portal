@@ -1,11 +1,15 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { TUI_DARK_MODE } from '@taiga-ui/core';
 import { TuiNavigation } from '@taiga-ui/layout';
+import { EMPTY, filter, startWith, switchMap } from 'rxjs';
 import { UI } from '@shared/ui';
 import { TokenService } from '@core/auth/token.service';
 import { PermissionService } from '@core/auth/permission.service';
 import { PermissionCode, PERMISSION as P } from '@core/auth/permissions';
+import { PaymentAttention } from '../../modules/payments/data/models';
+import { PaymentsService } from '../../modules/payments/data/payments.service';
 import { ProfileService } from '../../modules/profile/data/profile.service';
 import { AuthService } from '@core/auth/auth.service';
 
@@ -14,6 +18,8 @@ interface NavItem {
   icon: string;
   link: string;
   permission?: PermissionCode;
+  /** Which count of waiting payments to show next to the label. */
+  badge?: keyof PaymentAttention;
 }
 
 interface NavGroup {
@@ -101,7 +107,29 @@ export const NAV: readonly NavGroup[] = [
   {
     label: 'Finance',
     icon: '@tui.landmark',
-    items: [{ label: 'Invoices', icon: '@tui.file-text', link: '/invoices', permission: P.invoicesRead }],
+    items: [
+      { label: 'Invoices', icon: '@tui.file-text', link: '/invoices', permission: P.invoicesRead },
+      {
+        label: 'Refunds',
+        icon: '@tui.undo-2',
+        link: '/payments/refunds',
+        permission: P.paymentsResolve,
+        badge: 'refundsFailed',
+      },
+      {
+        label: 'Webhook events',
+        icon: '@tui.webhook',
+        link: '/payments/webhook-events',
+        permission: P.paymentsWebhooksRead,
+        badge: 'webhookEventsToReview',
+      },
+      {
+        label: 'Invoice export',
+        icon: '@tui.file-spreadsheet',
+        link: '/exports/invoices',
+        permission: P.invoicesExport,
+      },
+    ],
   },
   {
     label: 'HR',
@@ -134,7 +162,6 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Users', icon: '@tui.user-cog', link: '/users', permission: P.usersRead },
       { label: 'Roles', icon: '@tui.shield', link: '/roles', permission: P.rolesRead },
       { label: 'Automation', icon: '@tui.workflow', link: '/automation' },
-      { label: 'Webhooks', icon: '@tui.webhook', link: '/webhooks' },
     ],
   },
 ];
@@ -156,6 +183,11 @@ export class Shell {
   private readonly tokenService = inject(TokenService);
   private readonly profileService = inject(ProfileService);
   private readonly permissions = inject(PermissionService);
+  private readonly router = inject(Router);
+  private readonly payments = inject(PaymentsService);
+
+  protected readonly attention = this.payments.attention;
+  protected readonly canResolvePayments = computed(() => this.permissions.has(P.paymentsResolve));
 
   protected readonly profile = this.profileService.profile;
   protected readonly user = computed(() => this.profile() ?? this.tokenService.userSignal());
@@ -191,5 +223,20 @@ export class Shell {
     if (this.tokenService.isAuthenticated() && !this.profileService.profile()) {
       this.profileService.load();
     }
+
+    // Counts follow the user's own navigation: a timer would keep an idle session alive.
+    toObservable(this.canResolvePayments)
+      .pipe(
+        switchMap((can) =>
+          can
+            ? this.router.events.pipe(
+                filter((event) => event instanceof NavigationEnd),
+                startWith(null),
+              )
+            : EMPTY,
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.payments.refreshAttention());
   }
 }

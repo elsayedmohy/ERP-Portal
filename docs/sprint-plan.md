@@ -14,8 +14,8 @@ plus a few small backend items (section 7).
 | --- | --- | --- |
 | 0. Foundation to checkout | Old sprints 0–6 on the real API | Merged |
 | 1. Bug fixes | Fix what the investigation found in sprints 0–6 | Merged in both projects |
-| 2. Invoicing | Invoices, payments, credit notes, PDF, pay online | 2a merged; 2b to 2d built, not merged |
-| 3. Payments review and exports | Failed refunds, webhook events, Excel export | |
+| 2. Invoicing | Invoices, payments, credit notes, PDF, pay online | Merged in the portal; the backend part (`order_paid`) is not merged yet |
+| 3. Payments review and exports | Failed refunds, webhook events, Excel export | Built, not merged |
 | 4. Dashboard and cleanup | Real dashboard, no fake data anywhere | |
 | 5. Release | Portal deployed, CI, checks for every role | |
 
@@ -35,7 +35,6 @@ small merge conflict if they run at the same time.
 
 | Screens | Phase | What happens |
 | --- | --- | --- |
-| Webhooks | 3 | Replaced by Payments → Webhook events |
 | Dashboard | 4 | Rebuilt on the API |
 | Projects, Tasks, Automation, Audit, Reports, Notifications | 4 | Removed: the backend has no such feature |
 
@@ -143,19 +142,25 @@ checkout total.
 
 ### 3a. Payments that need a person (PAY-01 to PAY-07)
 
-- [ ] Finance menu badge from `GET /payments/attention`.
-- [ ] Refunds list (failed ones by default) with retry, and resolve by hand with a note.
-- [ ] Webhook events list and detail. The payload is already redacted: show it read-only. Search matches a
+- [x] Counts next to Refunds and Webhook events in the Finance menu, from `GET /payments/attention`. They
+      refresh when the user opens a page, not on a timer, which would keep an idle session signed in.
+- [x] Refunds list (failed ones by default) with retry, and resolve by hand with a note.
+- [x] Webhook events list and detail. The payload is already redacted: show it read-only. Search matches a
       full transaction id only.
-- [ ] Resolve an event with a note, for `NeedsReview` and `Failed` only.
-- [ ] On 409 `invalid_transition`, reload: someone else handled it first.
-- [ ] Delete the mock Webhooks module.
+- [x] Resolve an event with a note, for `NeedsReview` and `Failed` only.
+- [x] On 409 `invalid_transition`, reload: someone else handled it first.
+- [x] Delete the mock Webhooks module.
 
 ### 3b. Excel export (FIN-11, EXP-01)
 
-- [ ] Start an export by year, poll it, show rows, size or error, then download.
-- [ ] There is no endpoint that lists past exports, so the page only knows the export it started. Say so on
+- [x] Start an export by year, poll it, show rows, size or error, then download.
+- [x] There is no endpoint that lists past exports, so the page only knows the export it started. Say so on
       the page: leaving it means starting again.
+
+### Found and fixed on the way
+
+- [x] The confirm button of the reason dialog (cancel order, reject order) had no button look: it used an
+      appearance name that Taiga UI does not have.
 
 **Finished when:** a failed refund is retried and another is resolved with a note, the badge drops, and a
 yearly export downloads and opens.
@@ -222,6 +227,7 @@ the smoke script and the role list pass.
 | Optional: return the amount left to credit per invoice line. | 2c works without it |
 | Optional: return the showroom name in the invoice list. The portal now asks for each showroom separately. | 2a works without it |
 | Optional: list a user's past exports. | 3b works without it |
+| Return who resolved a webhook event, when, and the note. The API stores them but never returns them. | 3a works without it |
 
 ## 8. Decisions
 
