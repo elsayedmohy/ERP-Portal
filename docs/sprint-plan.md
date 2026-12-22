@@ -16,8 +16,8 @@ plus a few small backend items (section 7).
 | 1. Bug fixes | Fix what the investigation found in sprints 0–6 | Merged in both projects |
 | 2. Invoicing | Invoices, payments, credit notes, PDF, pay online | Merged in both projects |
 | 3. Payments review and exports | Failed refunds, webhook events, Excel export | Merged |
-| 4. Dashboard and cleanup | Real dashboard, no fake data anywhere | Built, not merged |
-| 5. Release | Portal deployed, CI, checks for every role | |
+| 4. Dashboard and cleanup | Real dashboard, no fake data anywhere | Merged |
+| 5. Release | Portal deployed, CI, checks for every role | Built, not merged. The Paymob sandbox payment is still to do |
 
 ```mermaid
 flowchart LR
@@ -193,39 +193,55 @@ dashboard matches the API.
 
 ### 5a. Deployment (backend repository, `deploy/`)
 
-- [ ] Build the portal into the nginx image: `/` serves the app and falls back to `index.html`; `/api` and
+- [x] Build the portal into the nginx image: `/` serves the app and falls back to `index.html`; `/api` and
       `/health` go to the API. Today nginx sends everything to the API.
-- [ ] Do not cache `index.html`; cache the hashed files for a long time.
-- [ ] Add security headers for the portal pages, with a content policy that allows its own scripts and styles.
-- [ ] Pass the Paymob and WhatsApp settings in `compose.prod.yaml`, with `RedirectionUrl` set to
+- [x] Do not cache `index.html`; cache the hashed files for a long time.
+- [x] Add security headers for the portal pages, with a content policy that allows its own scripts and styles.
+- [x] Pass the Paymob and WhatsApp settings in `compose.prod.yaml`, with `RedirectionUrl` set to
       `https://<host>/payment-result`. It passes none, so online payment is off
       in production. `Payments:Paymob:ApiKey` is required too, but missing from the README table.
-- [ ] Update `smoke.sh`: `/swagger/...` will return the portal page with status 200, which the script reports
+- [x] Update `smoke.sh`: `/swagger/...` will return the portal page with status 200, which the script reports
       as "swagger is exposed". Check the content instead, and check that `/` serves the portal.
 
 ### 5b. Quality
 
-- [ ] Portal CI: build and tests.
-- [ ] Tests for order actions, checkout states, and invoice payments and credit notes.
-- [ ] One happy path for each role: Admin, Manager, InventoryManager, Accountant, Sales, ShowroomUser, User,
+- [x] Portal CI: build and tests.
+- [x] Tests for order actions, checkout states, and invoice payments and credit notes.
+- [x] One happy path for each role: Admin, Manager, InventoryManager, Accountant, Sales, ShowroomUser, User,
       and one custom role.
-- [ ] Failures: 401, 403, 404, 409, 423, 429, 504, stock shortage, stale order, expired checkout.
-- [ ] A real payment in the Paymob sandbox: paid, declined, expired, and refunded.
-- [ ] Keyboard and screen reader pass on forms, dialogs and tables.
-- [ ] Replace the default Angular README with setup, roles and deployment.
+- [x] Failures: 401, 403, 404, 409, 423, 429, 504, stock shortage, stale order, expired checkout.
+- [ ] A real payment in the Paymob sandbox: paid, declined, expired, and refunded. Needs the Paymob test keys and
+      a public address for the webhook; the steps are in the backend README, "Turn on online payments". The
+      same flows pass against a local stand-in.
+- [x] Keyboard and screen reader pass on forms, dialogs and tables.
+- [x] Replace the default Angular README with setup, roles and deployment.
+
+### Found and fixed on the way
+
+- [x] Nobody could give a user access to a warehouse: the checkbox was always disabled, yet the page said
+      "Warehouse access updated". Without that access a Sales user cannot create an order.
+- [x] The new-order form now says when the user has no warehouse yet, instead of an empty list.
+- [x] Every page had the same browser title, field errors were not read out, and there was no way past the menu
+      with the keyboard.
+- [x] Supplier, transfer and carrier rate forms showed errors next to the field instead of under it.
+- [x] An empty sign-in did nothing. "Remember me" is gone: it never had an effect.
+- [x] Enter in a search dropdown can no longer send the whole form.
+- [x] A notice from one order stayed on screen after opening another.
+- [x] The User role's "Low stock" page asked for warehouses that role may not read.
 
 **Finished when:** a clean machine goes from checkout to a paid sandbox order by following the README, and
 the smoke script and the role list pass.
 
 ### Small backend items
 
+Done in phase 5: `GET /shipments/awaiting` is paged and searchable (it stopped at the 200 oldest orders), and a
+resolved webhook event shows who closed it, when, and the note.
+
 | Item | Needed by |
 | --- | --- |
-| `GET /shipments/awaiting` returns only the 200 oldest orders, so new ones can be missing. Add paging. | Phase 5 |
 | Optional: return the amount left to credit per invoice line. | 2c works without it |
 | Optional: return the showroom name in the invoice list. The portal now asks for each showroom separately. | 2a works without it |
 | Optional: list a user's past exports. | 3b works without it |
-| Return who resolved a webhook event, when, and the note. The API stores them but never returns them. | 3a works without it |
 
 ## 8. Decisions
 

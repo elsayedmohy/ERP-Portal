@@ -26,6 +26,9 @@ const details = (status: WebhookEventStatus): WebhookEventDetails => ({
     processingAttempts: 1,
     nextAttemptAt: null,
     processedAt: null,
+    resolvedByName: null,
+    resolvedAt: null,
+    resolutionNote: null,
   },
   payload: '{"note": "<b>not html</b>"}',
 });

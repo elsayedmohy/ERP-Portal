@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # The server's content policy allows scripts only from files: an inline one would be blocked there.
+      - name: Block inline scripts in index.html
+        run: |
+          if grep -E '<script[^>]*>[^<]|onload=' dist/frontend/browser/index.html; then
+            echo "::error::Inline script in index.html"
+            exit 1
+          fi
+      - run: npm test -- --watch=false

@@ -8,7 +8,7 @@ import { TuiLoader, tuiLoaderOptionsProvider } from '@taiga-ui/core';
 
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [tuiLoaderOptionsProvider({ size: 'xl' })],
-  template: `<div class="page-loader">
+  template: `<div class="page-loader" role="status" aria-label="Loading">
     <tui-loader></tui-loader>
   </div>`,
   styles: `

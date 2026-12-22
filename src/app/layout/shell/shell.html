@@ -1,3 +1,7 @@
+<button tuiButton size="s" type="button" class="skip" (click)="skipToContent()">
+  Skip to content
+</button>
+
 <header tuiNavigationHeader [attr.tuiTheme]="theme()">
   <button
     tuiIconButton
@@ -87,7 +91,7 @@
     </footer>
   </aside>
 
-  <main tuiNavigationMain>
+  <main #content tuiNavigationMain tabindex="-1">
     <router-outlet />
   </main>
 </div>

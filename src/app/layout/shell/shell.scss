@@ -30,3 +30,20 @@ main {
   flex-direction: column;
   padding: 0.5rem 0.75rem;
 }
+
+// Shown only when the keyboard reaches it.
+.skip {
+  position: fixed;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  z-index: 10;
+
+  &:not(:focus) {
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+}
+
+main:focus {
+  outline: none;
+}

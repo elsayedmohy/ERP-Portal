@@ -8,6 +8,8 @@ import { errorMessage } from './form-utils';
 @Component({
   selector: 'app-field-error',
   imports: [TuiError],
+  // Read out when the message appears.
+  host: { 'aria-live': 'polite' },
   template: `<tui-error class="my-2" [error]="message()" />`,
 })
 export class FieldError {

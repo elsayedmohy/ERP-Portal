@@ -78,6 +78,14 @@
           }
           <dt>Processed</dt>
           <dd>{{ event.processedAt | dateTime }}</dd>
+          @if (event.resolvedAt) {
+            <dt>Resolved</dt>
+            <dd>
+              {{ event.resolvedAt | dateTime }} by {{ event.resolvedByName ?? 'a former user' }}
+            </dd>
+            <dt>Note</dt>
+            <dd>{{ event.resolutionNote }}</dd>
+          }
         </dl>
       </section>
 

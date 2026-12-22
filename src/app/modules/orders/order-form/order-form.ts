@@ -3,7 +3,7 @@ import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TuiStringHandler } from '@taiga-ui/cdk';
-import { Observable, catchError, map, of, startWith } from 'rxjs';
+import { Observable, catchError, map, of, startWith, tap } from 'rxjs';
 import { AlertService } from '@core/services/alert.service';
 import { toApiErrorResponse } from '@core/utils/api-error.util';
 import { ErrorState } from '@shared/components/error-state/error-state';
@@ -112,9 +112,12 @@ export class OrderForm {
   protected readonly searchShowroom = (query: PageQuery) => this.showroomsService.list(query);
   protected readonly getShowroom = (id: string) => this.showroomsService.getById(id);
   protected readonly showroomLabel = (showroom: Showroom): string => showroom.name;
+  /** Warehouse access is granted per user, so a new one starts without any. */
+  protected readonly noWarehouse = signal(false);
   protected readonly warehouses = toSignal(
     this.warehousesService.list({ page: 1, pageSize: 100 }).pipe(
       map((r) => r.items),
+      tap((items) => this.noWarehouse.set(items.length === 0)),
       catchError(() => of([] as Warehouse[])),
     ),
     { initialValue: [] as Warehouse[] },

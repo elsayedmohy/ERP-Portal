@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { FieldError } from '@shared/forms/field-error';
 import { UI } from '@shared/ui';
 import { AuthService } from '@core/auth/auth.service';
 import { Router } from '@angular/router';
@@ -7,17 +8,12 @@ import { AlertService } from '@core/services/alert.service';
 
 @Component({
   selector: 'app-login',
-  imports: [...UI],
+  imports: [...UI, FieldError],
   templateUrl: './login.html',
   styles: `
     :host {
       inline-size: 100%;
       max-inline-size: 26rem;
-    }
-    .row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
     }
   `,
 })
@@ -32,11 +28,11 @@ export class Login {
       validators: [Validators.required, Validators.email],
     }),
     password: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    remember: new FormControl(true),
   });
 
   submit(): void {
     if (this.form.invalid) {
+      this.form.markAllAsTouched();
       return;
     }
     const { email, password } = this.form.getRawValue();
@@ -46,7 +42,7 @@ export class Login {
       },
       error: (error) => {
         this.alert.error(error.message);
-      }
+      },
     });
   }
 }

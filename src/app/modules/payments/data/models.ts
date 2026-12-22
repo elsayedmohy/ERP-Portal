@@ -55,6 +55,9 @@ export interface WebhookEvent {
   processingAttempts: number;
   nextAttemptAt: string | null;
   processedAt: string | null;
+  resolvedByName: string | null;
+  resolvedAt: string | null;
+  resolutionNote: string | null;
 }
 
 export interface WebhookEventDetails {

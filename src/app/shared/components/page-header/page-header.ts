@@ -1,4 +1,5 @@
-import { Component, input } from '@angular/core';
+import { Component, effect, inject, input } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { UI } from '../../ui';
 
 export interface Crumb {
@@ -50,4 +51,10 @@ export class PageHeader {
   readonly heading = input.required<string>();
   readonly subtitle = input('');
   readonly breadcrumbs = input<Crumb[]>([]);
+
+  constructor() {
+    const title = inject(Title);
+    // Screen readers and the browser's tabs and history name a page by its title.
+    effect(() => title.setTitle(`${this.heading()} · ERP`));
+  }
 }

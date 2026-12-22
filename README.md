@@ -1,59 +1,79 @@
-# Frontend
+# ERP Portal
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.0.
+The web portal of Damietta Woodworks: catalog, stock, purchasing, sales orders, shipping, invoicing and
+payments. Angular 22, Taiga UI 5, signals. It talks to the [Erp.Api](https://github.com/elsayedmohy/Erp.Api)
+backend and stores nothing itself.
 
-## Development server
+| Read | For |
+| --- | --- |
+| [`docs/sprint-plan.md`](docs/sprint-plan.md) | What is done, what is left, and the decisions behind it |
+| [`docs/backend-working-scenarios.md`](docs/backend-working-scenarios.md) | Every scenario with its endpoint, permission and errors |
 
-To start a local development server, run:
+## Run it locally
 
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+You need Node 24.15 or later, and the backend running on `http://localhost:5013` (its README explains how).
+The backend must allow this origin: `Cors:AllowedOrigins:0 = http://localhost:4200`.
 
 ```bash
-ng generate component component-name
+npm ci
+npm start          # http://localhost:4200
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Sign in with the backend's `Seed:AdminEmail` and `Seed:AdminPassword`. The other users are created under
+Administration → Users.
 
-```bash
-ng generate --help
+| Command | Does |
+| --- | --- |
+| `npm start` | Development server with reload |
+| `npm test -- --watch=false` | All tests once |
+| `npm run build` | Production build in `dist/frontend/browser` |
+
+CI runs the last two on every pull request.
+
+## Roles
+
+The API decides what a user may do. After sign-in, `GET /profile/me` returns their permissions; the menu,
+the routes and the buttons follow that list, so a custom role works without a change here.
+
+| Role | Uses the portal for |
+| --- | --- |
+| Admin | Everything, including users and roles |
+| Manager | Dashboard, showrooms, purchasing, approving discounts, moving orders along, shipments |
+| InventoryManager | Products, stock, transfers, purchasing, booking shipments |
+| Accountant | Invoices, payments, credit notes, refunds, webhook events, Excel export, salaries |
+| Sales | New orders and checkout |
+| ShowroomUser | Their own showroom's orders and invoices, and paying online |
+| User | Reading showrooms, products and orders |
+
+A page reload signs the user out: the session is kept in memory only, on purpose.
+
+## Structure
+
+```
+src/app/core      sign-in, permissions, HTTP, guards
+src/app/shared    components, forms, labels and formats used by several screens
+src/app/modules   one folder per area; its API calls and types are in data/
+src/app/layout    menu and page frame
 ```
 
-## Building
+Money is shown with the `money` pipe and times with `dateTime` (Cairo time). Changes to an order send its
+version in `If-Match`; when somebody else changed it first, the page loads the new one and says so.
 
-To build the project run:
+## Deploy
 
-```bash
-ng build
-```
+The portal has no server of its own. The backend repository builds it into its nginx image, which serves
+the portal at `/` and passes `/api` on, so both share one address and no CORS is needed.
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+1. Check out both repositories next to each other:
 
-## Running unit tests
+   ```
+   somewhere/
+   ├── ERP           the backend
+   └── ERP-Portal    this repository
+   ```
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+   For another location, set `PORTAL_DIR` in `ERP/deploy/.env.prod`.
+2. Follow "Deploy" in the backend README: secrets, certificate, `docker compose up`, `smoke.sh`.
 
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Release both together: the portal expects the API of the same release. Online payments and their sandbox test
+are described there too.

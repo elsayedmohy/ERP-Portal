@@ -42,33 +42,42 @@ import { SuppliersService } from '../data/suppliers.service';
             <div tuiNotification appearance="negative" size="m">{{ state.formError() }}</div>
           }
           <div class="grid-2">
+            <div class="field">
             <tui-textfield>
               <label tuiLabel>Supplier name</label>
               <input tuiInput formControlName="name" maxlength="200" placeholder="TechParts Inc" />
             </tui-textfield>
             <app-field-error [control]="form.controls.name" />
+            </div>
 
+            <div class="field">
             <tui-textfield>
               <label tuiLabel>Contact name</label>
               <input tuiInput formControlName="contactName" maxlength="200" placeholder="Mark Lee" />
             </tui-textfield>
             <app-field-error [control]="form.controls.contactName" />
+            </div>
           </div>
 
           <div class="grid-2">
+            <div class="field">
             <tui-textfield>
               <label tuiLabel>Email</label>
               <input tuiInput formControlName="email" type="email" maxlength="256" />
             </tui-textfield>
             <app-field-error [control]="form.controls.email" />
+            </div>
 
+            <div class="field">
             <tui-textfield>
               <label tuiLabel>Phone</label>
               <input tuiInput formControlName="phone" type="tel" maxlength="30" />
             </tui-textfield>
             <app-field-error [control]="form.controls.phone" />
+            </div>
           </div>
 
+          <div class="field">
           <tui-textfield tuiChevron [stringify]="termsStringify">
             <label tuiLabel>Payment terms</label>
             <input tuiSelect formControlName="paymentTerms" />
@@ -79,6 +88,7 @@ import { SuppliersService } from '../data/suppliers.service';
             </tui-data-list>
           </tui-textfield>
           <app-field-error [control]="form.controls.paymentTerms" />
+          </div>
 
           <footer>
             <a tuiButton appearance="secondary" size="m" routerLink="/suppliers">Cancel</a>
