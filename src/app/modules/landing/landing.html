@@ -1,0 +1,157 @@
+<header>
+  <strong class="name">ERP Portal</strong>
+  <nav aria-label="On this page">
+    <a href="#warehouse">Stock</a>
+    <a href="#transport">Shipping</a>
+    <a href="#accounts">Payments</a>
+    <a href="#people">Roles</a>
+  </nav>
+  <a class="button small" routerLink="/auth/login">Sign in</a>
+</header>
+
+<main class="intro">
+  <h1>Write the order once. Everyone gets a copy.</h1>
+  <div class="offer">
+    <p>
+      ERP Portal runs a wholesale factory from the order itself. It reserves the stock, stops a deep
+      discount, prices the truck and takes the payment.
+    </p>
+    <a class="button" routerLink="/auth/login">Sign in</a>
+  </div>
+</main>
+
+<app-order-set />
+
+<section id="warehouse" class="sheet canary split">
+  <div>
+    <h2>Stock never changes without a reason.</h2>
+    <p>
+      Nobody types over a quantity. Stock moves through receipts, transfers, shipments and
+      adjustments, and each one stays in the ledger with the balance after it.
+    </p>
+    <p>
+      An order reserves its stock the moment it is created, so two orders cannot sell the same
+      chair. The low stock list shows what to buy next.
+    </p>
+  </div>
+  <table>
+    <caption>
+      Sample ledger, oak dining chair
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Movement</th>
+        <th scope="col" class="number">Change</th>
+        <th scope="col" class="number">Balance</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of ledger; track row.reason) {
+        <tr>
+          <td>{{ row.reason }}</td>
+          <td class="number">{{ row.change }}</td>
+          <td class="number written">{{ row.balance }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>
+
+<section class="sheet green">
+  <h2>Over 10% off, the order waits for a manager.</h2>
+  <p>
+    Sales can still submit it, and the stock stays reserved. Approve it and the order goes on.
+    Reject it and the stock is free again. The limit is a setting.
+  </p>
+</section>
+
+<section id="transport" class="sheet pink">
+  <h2>One price per truck, per governorate.</h2>
+  <table class="quote">
+    <caption>
+      Sample quote, Giza
+    </caption>
+    <tbody>
+      @for (row of quote; track row.carrier; let cheapest = $first) {
+        <tr>
+          <th scope="row">{{ row.carrier }}</th>
+          <td>{{ row.price ? (cheapest ? 'Cheapest' : '') : 'No price for Giza' }}</td>
+          <td class="number written">{{ row.price | money }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <p>
+    Compare your own trucks with outside carriers, then book one or several on the same order. The
+    price is fixed at booking, and an order cannot be marked shipped without a booked shipment.
+  </p>
+</section>
+
+<section id="accounts" class="sheet blue">
+  <h2>The invoice waits for the money.</h2>
+  <p>At checkout the showroom gets a card payment link that is open for 30 minutes.</p>
+  <div class="outcomes">
+    <div>
+      <h3>Paid in time</h3>
+      <p>The truck is booked, the invoice is issued and the payment is recorded, all together.</p>
+    </div>
+    <div>
+      <h3>Not paid</h3>
+      <p>The order is cancelled and its stock is released for the next showroom.</p>
+    </div>
+    <div>
+      <h3>Paid too late</h3>
+      <p>
+        The refund is sent automatically. If the bank refuses it, an accountant sees it in a list.
+      </p>
+    </div>
+  </div>
+  <p>
+    Accountants also issue invoices by hand, record cash, write credit notes and export the year to
+    Excel. Showrooms with overdue invoices get one WhatsApp reminder a week.
+  </p>
+</section>
+
+<section id="people" class="sheet">
+  <h2>Each person sees their own copy.</h2>
+  <p>
+    Seven roles are ready to use, and you can create your own. A showroom user sees only their own
+    showroom.
+  </p>
+  <table class="roles">
+    <thead>
+      <tr>
+        <td></td>
+        @for (sheet of sheets; track sheet.name) {
+          <th scope="col">{{ sheet.name }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (role of roles; track role.name) {
+        <tr>
+          <th scope="row">{{ role.name }}</th>
+          @for (cell of role.cells; track $index) {
+            <td [class]="cell.verb ? cell.colour : ''">
+              @if (cell.verb) {
+                {{ cell.verb }}
+              } @else {
+                <span class="sr-only">No access</span>
+              }
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>
+
+<footer class="sheet">
+  <h2>Built for a real factory.</h2>
+  <p>
+    Damietta Woodworks makes furniture in Damietta and sells it wholesale to showrooms across Egypt.
+    ERP Portal was built around how it works.
+  </p>
+  <a class="button" routerLink="/auth/login">Sign in</a>
+  <p class="note">Accounts are created by your administrator.</p>
+</footer>

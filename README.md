@@ -19,6 +19,8 @@ npm ci
 npm start          # http://localhost:4200
 ```
 
+`/` is the public landing page for visitors; signed-in users go straight to their own home.
+
 Sign in with the backend's `Seed:AdminEmail` and `Seed:AdminPassword`. The other users are created under
 Administration → Users.
 

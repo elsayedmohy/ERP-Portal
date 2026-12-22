@@ -1,3 +1,4 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { AuthLayout } from './layout/auth-layout/auth-layout';
 import { homeUrl } from './layout/shell/home-url';
@@ -5,6 +6,7 @@ import { Shell } from './layout/shell/shell';
 import { authGuard } from '@core/guards/auth.guard';
 import { permissionGuard } from '@core/guards/permission.guard';
 import { PERMISSION as P } from '@core/auth/permissions';
+import { TokenService } from '@core/auth/token.service';
 
 export const routes: Routes = [
   {
@@ -30,6 +32,14 @@ export const routes: Routes = [
           import('./modules/payments/payment-result/payment-result').then((m) => m.PaymentResult),
       },
     ],
+  },
+  {
+    // Public front page. Signed-in users skip it and get their own home from the shell.
+    path: '',
+    pathMatch: 'full',
+    title: 'ERP Portal: one order runs the factory',
+    canMatch: [() => !inject(TokenService).isAuthenticated()],
+    loadComponent: () => import('./modules/landing/landing').then((m) => m.Landing),
   },
   {
     path: '',

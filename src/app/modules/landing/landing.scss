@@ -1,0 +1,306 @@
+@font-face {
+  font-family: Archivo;
+  font-weight: 400 800;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  src: url('/fonts/archivo-latin.woff2') format('woff2');
+}
+
+// A carbon order book: white paper, pale coloured copies, printed ink and carbon-blue writing.
+// Colour marks the copies and the sample figures only; the page itself stays white.
+:host {
+  --white: #fff;
+  --wash: #f2f2f8;
+  --rule: #c9c8da;
+  --ink: #2b2848;
+  --carbon: #43409f;
+  --canary: #f8edc0;
+  --green: #dbecde;
+  --pink: #f6dfe6;
+  --blue: #dbe8f5;
+  --gutter: clamp(1.25rem, 4vw, 4rem);
+
+  display: block;
+  background: var(--white);
+  color: var(--ink);
+  color-scheme: light;
+  font:
+    400 1.125rem/1.55 Archivo,
+    sans-serif;
+
+  ::selection {
+    background: var(--carbon);
+    color: var(--white);
+  }
+}
+
+:host ::ng-deep :focus-visible {
+  outline: 3px solid var(--carbon);
+  outline-offset: 3px;
+}
+
+.white {
+  --paper: var(--wash);
+}
+.canary {
+  --paper: var(--canary);
+}
+.green {
+  --paper: var(--green);
+}
+.pink {
+  --paper: var(--pink);
+}
+.blue {
+  --paper: var(--blue);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  padding: 1rem var(--gutter);
+
+  nav {
+    display: flex;
+    gap: 1.5rem;
+    margin-inline-start: auto;
+  }
+
+  nav a {
+    padding-block: 0.625rem;
+    color: inherit;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+
+    &:hover {
+      text-decoration-thickness: 2px;
+    }
+  }
+}
+
+.name {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.875rem 2rem;
+  background: var(--carbon);
+  color: var(--white);
+  font-weight: 550;
+  line-height: 1.25;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--ink);
+  }
+
+  &.small {
+    padding: 0.75rem 1.25rem;
+    background: var(--wash);
+    color: var(--carbon);
+    font-size: 1rem;
+
+    &:hover {
+      background: var(--carbon);
+      color: var(--white);
+    }
+  }
+}
+
+.intro {
+  padding: clamp(2rem, 7vh, 4.5rem) var(--gutter) clamp(2rem, 6vh, 4rem);
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-stretch: 106%;
+  font-weight: 560;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+h1 {
+  max-inline-size: 20ch;
+  font-size: clamp(2.25rem, 4.4vw, 4rem);
+  line-height: 1.06;
+}
+
+h2 {
+  max-inline-size: 24ch;
+  font-size: clamp(1.75rem, 2.8vw, 2.5rem);
+  line-height: 1.15;
+}
+
+h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+p {
+  max-inline-size: 62ch;
+  margin: 1.25rem 0 0;
+  text-wrap: pretty;
+}
+
+.offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem 3rem;
+  margin-block-start: 1.5rem;
+
+  p {
+    margin: 0;
+  }
+}
+
+.sheet {
+  padding: clamp(4rem, 8vw, 7rem) var(--gutter);
+
+  // The perforation where one sheet tears off the next.
+  & + & {
+    border-block-start: 2px dotted var(--rule);
+  }
+
+  // The one full band of colour, as a pause halfway down.
+  &.green {
+    background: var(--paper);
+  }
+}
+
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3rem clamp(3rem, 7vw, 7rem);
+  align-items: start;
+}
+
+table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+caption {
+  padding: 1.25rem 1.5rem 0.75rem;
+  background: var(--paper);
+  text-align: start;
+}
+
+th,
+td {
+  padding: 0.75rem 1.5rem;
+  border-block-start: 1px solid var(--white);
+  background: var(--paper);
+  font-weight: 400;
+  text-align: start;
+}
+
+.number {
+  padding-inline-start: 0.5rem;
+  text-align: end;
+}
+
+.written {
+  color: var(--carbon);
+  font-weight: 600;
+}
+
+.quote {
+  margin-block: 2.5rem 1rem;
+
+  th,
+  .number {
+    font-size: clamp(1.125rem, 1.6vw, 1.375rem);
+    font-weight: 550;
+  }
+}
+
+.outcomes {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 2rem 3rem;
+  margin-block: 2.5rem;
+  padding: 1.75rem 1.5rem;
+  background: var(--paper);
+
+  p {
+    margin-block-start: 0.5rem;
+  }
+}
+
+.roles {
+  margin-block-start: 3rem;
+  table-layout: fixed;
+
+  th,
+  td {
+    padding: 0.75rem;
+    border: 2px solid var(--white);
+  }
+
+  th {
+    padding-inline-start: 0;
+    font-weight: 550;
+  }
+}
+
+.note {
+  font-size: 1rem;
+}
+
+footer .button {
+  margin-block-start: 2rem;
+}
+
+@media (max-width: 800px) {
+  header nav {
+    display: none;
+  }
+
+  header .button {
+    margin-inline-start: auto;
+  }
+
+  .split,
+  .outcomes {
+    grid-template-columns: 1fr;
+  }
+
+  caption,
+  th,
+  td {
+    padding-inline: 0.75rem;
+  }
+
+  .quote,
+  .split table {
+    font-size: 1rem;
+
+    th,
+    .number {
+      font-size: 1rem;
+    }
+  }
+
+  .roles {
+    font-size: 0.75rem;
+    font-stretch: 75%;
+
+    th,
+    td {
+      padding: 0.625rem 0.25rem;
+    }
+
+    td:first-child {
+      inline-size: 21%;
+    }
+  }
+}
