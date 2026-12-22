@@ -23,6 +23,7 @@ import {
   PAYMENT_METHOD_LABELS,
   PaymentMethod,
 } from '@shared/data/labels';
+import { lookup } from '@shared/data/lookup';
 import { UI } from '@shared/ui';
 import { Warehouse } from '../../warehouses/data/models';
 import { WarehousesService } from '../../warehouses/data/warehouses.service';
@@ -36,6 +37,7 @@ import {
 } from '../checkout-dialog/checkout-dialog';
 import { Checkout, OrderDetails, OrderStatusChange } from '../data/models';
 import { OrdersService } from '../data/orders.service';
+import { InvoiceService } from '../../invoices/data/invoice.service';
 import { ReasonDialog, ReasonDialogData } from '../reason-dialog/reason-dialog';
 
 @Component({
@@ -80,6 +82,7 @@ import { ReasonDialog, ReasonDialogData } from '../reason-dialog/reason-dialog';
 export class OrderDetail implements OnDestroy {
   private readonly service = inject(OrdersService);
   private readonly shippingService = inject(ShippingService);
+  private readonly invoiceService = inject(InvoiceService);
   private readonly warehousesService = inject(WarehousesService);
   private readonly permissions = inject(PermissionService);
   private readonly dialogs = inject(TuiDialogService);
@@ -105,6 +108,12 @@ export class OrderDetail implements OnDestroy {
       catchError(() => of([] as Warehouse[])),
     ),
     { initialValue: [] as Warehouse[] },
+  );
+
+  protected readonly canReadInvoices = this.permissions.has(PERMISSION.invoicesRead);
+  protected readonly invoices = lookup(
+    computed(() => (this.canReadInvoices ? [this.order()?.invoiceId] : [])),
+    (id) => this.invoiceService.getById(id),
   );
 
   private loadedId: string | null = null;

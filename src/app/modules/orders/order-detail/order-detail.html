@@ -249,8 +249,12 @@
           <dd>{{ order.notes ?? '—' }}</dd>
           <dt>Invoice</dt>
           <dd>
-            @if (order.invoiceId) {
-              <a tuiLink [routerLink]="['/invoices', order.invoiceId]">{{ order.invoiceId }}</a>
+            @if (order.invoiceId && canReadInvoices) {
+              <a tuiLink [routerLink]="['/invoices', order.invoiceId]">{{
+                invoices().get(order.invoiceId)?.number ?? 'View invoice'
+              }}</a>
+            } @else if (order.invoiceId) {
+              Issued
             } @else {
               —
             }
@@ -370,9 +374,7 @@
             This checkout expired and the order was cancelled.
           </div>
         } @else if (checkout.status === 'Failed') {
-          <div tuiNotification appearance="negative" size="m">
-            This checkout did not complete.
-          </div>
+          <div tuiNotification appearance="negative" size="m">This checkout did not complete.</div>
         }
       </section>
     }

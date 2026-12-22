@@ -1,7 +1,7 @@
 # ERP Portal — Backend-Aligned Working Scenarios
 
 > Planning branch: `plan/backend-working-scenarios`
-> Sprint roadmap (one branch per sprint): [`sprint-plan.md`](./sprint-plan.md)
+> Delivery plan in phases: [`sprint-plan.md`](./sprint-plan.md)
 > Backend source of truth: [elsayedmohy/Erp.Api](https://github.com/elsayedmohy/Erp.Api) (`main`)
 > Local OpenAPI (when the API runs): `http://localhost:5013/swagger`
 
@@ -186,7 +186,7 @@ IDs can be used as branch/task names.
 | AUTH-05 | Revoke all sessions | signed in | `POST /auth/revoke-all-sessions`, then log out locally. |
 | AUTH-06 | Admin force logout | Admin | `POST /users/{id}/logout-all` from the user row action. |
 
-**Acceptance:** reload keeps the session; role and name survive reload; a refresh
+**Acceptance:** a page reload signs the user out (memory-only session, by design); a token refresh
 rotates the token; a reused/stale refresh token logs the user out.
 
 ### 5.2 Identity
@@ -427,34 +427,16 @@ These are prerequisites that unblock most scenarios.
 
 ---
 
-## 7. Sprints (execution plan)
+## 7. Delivery plan
 
-The delivery order is defined in [`sprint-plan.md`](./sprint-plan.md), where every
-sprint has its own branch (`sprint/NN-short-name`), backlog, dependencies and exit
-demo. That document is the single source of truth for sequencing; this document is the
-scenario and contract reference those sprints point to.
-
-Sprint summary (details in the sprint plan):
-
-| Sprint | Branch | Scope |
-| --- | --- | --- |
-| 0 | `sprint/00-contract-foundation` | Auth, API layer, errors, permissions, formatters |
-| 1 | `sprint/01-identity-showrooms` | Users, roles, warehouses, showrooms |
-| 2 | `sprint/02-catalog-hr` | Products, categories, materials, departments, employees |
-| 3 | `sprint/03-inventory` | Warehouses, stock, transfers, low stock, reconciliation |
-| 4 | `sprint/04-purchasing-shipping` | Suppliers, purchase orders, carriers, quotes |
-| 5 | `sprint/05-sales-orders` | Order lifecycle, concurrency, shipment booking |
-| 6 | `sprint/06-checkout` | Confirm-and-pay flow |
-| 7 | `sprint/07-invoicing` | Invoices, payments, credit notes, PDF, online |
-| 8 | `sprint/08-payments-exports` | Review queue, refunds, webhook events, exports |
-| 9 | `sprint/09-dashboard-cleanup` | Dashboard, remove obsolete modules, delete mocks |
-| 10 | `sprint/10-hardening-release` | Smoke matrix, a11y, performance, docs |
+The order of work, status and open decisions are in [`sprint-plan.md`](./sprint-plan.md), as phases.
+This document is the scenario and contract reference those phases point to.
 
 ---
 
 ## 8. Open questions / backend asks
 
-1. **Permissions in `/profile/me`** — needed for client-side gating for non-admin
+1. **Permissions in `/profile/me`** — *done in phase 1: the response has `permissions: string[]`.* Was needed for client-side gating for non-admin
    roles. Proposed: add `permissions: string[]` to `ProfileResponse` (or a
    `/profile/me/permissions` endpoint readable by any signed-in user).
 2. **Notifications read model** — the outbox has no endpoint. Do we need a portal view
@@ -465,8 +447,7 @@ Sprint summary (details in the sprint plan):
    real audit trail in the backend?
 5. **Customers vs Showrooms** — confirm that "Customers" in the portal should be renamed
    "Showrooms" everywhere (the backend has no customers).
-6. **Arabic/English** — the domain is Arabic-first (المعارض). Should the portal be
-   bilingual from the start, or English-only for now?
+6. **Arabic/English** — *decided 2026-12-22: the portal is English only.*
 7. **Environment** — confirm the API is reachable at `http://localhost:5013` during
    development and that CORS allows `http://localhost:4200`.
 
