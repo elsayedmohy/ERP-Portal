@@ -1,440 +1,236 @@
-# ERP Portal — Sprint Plan (one branch per sprint)
+# ERP Portal: delivery plan in phases
 
-> Planning branch: `plan/backend-working-scenarios`
-> Detailed reference: [`backend-working-scenarios.md`](./backend-working-scenarios.md)
-> Backend source of truth: [elsayedmohy/Erp.Api](https://github.com/elsayedmohy/Erp.Api)
-> OpenAPI (local API): `http://localhost:5013/swagger`
+> Replaces the 11-sprint plan. Based on the investigation of both projects on 2026-12-22.
+> Scenario and contract reference: [`backend-working-scenarios.md`](./backend-working-scenarios.md)
+> (scenario IDs such as **FIN-06** below point there).
+> Backend: [elsayedmohy/Erp.Api](https://github.com/elsayedmohy/Erp.Api), local Swagger at `http://localhost:5013/swagger`
 
-This is the execution roadmap. The reference document holds the backend contract,
-the frontend audit, the full scenario catalogue and the open questions. This document
-turns those scenarios into ordered sprints and gives each sprint its own branch.
+## 1. Where the project stands
 
----
+The backend covers everything the portal needs. The work left is in the portal and in deployment,
+plus a few small backend items (section 7).
 
-## 1. How the branch-per-sprint workflow works
-
-| Rule | Value |
-| --- | --- |
-| Branch naming | `sprint/NN-short-name` (zero-padded number) |
-| Base | Cut from `main` **after** the previous sprint is merged (trunk-based) |
-| PR target | `main`, one PR per sprint |
-| PR size | One sprint = one shippable increment; squash-merge |
-| Merge gate | Sprint exit demo passes + no mock imports in touched modules |
-| Rollback | Revert the sprint merge commit; each sprint is independently releasable |
-
-**If you prefer stacked branches** (start sprint N before N-1 merges), cut
-`sprint/NN-*` from `sprint/NN-1-*` and set the PR base to the previous sprint branch.
-Do not mix the two styles.
-
-**Definition of Done (every sprint):**
-
-- Uses only documented endpoints; zero `@mock/mock-data` imports in the touched modules.
-- Loading / empty / error / forbidden states exist.
-- Permissions and row-level showroom scope respected.
-- Order mutations send `If-Match` and handle 428 / 409 `order_changed`.
-- Dates are `yyyy-MM-dd` (Cairo business dates) and money is EGP with 2 decimals.
-- `ng build` passes; manual happy-path + one failure-path check recorded in the PR.
-
----
-
-## 2. Sprint map
-
-| Sprint | Branch | Goal | Depends on | Demo |
-| --- | --- | --- | --- | --- |
-| 0 | `sprint/00-contract-foundation` | Trustworthy session, API layer, errors, permissions, formatters | — | Login → reload → still signed in; refresh rotates; 403 page; blob download |
-| 1 | `sprint/01-identity-showrooms` | Users, roles, warehouses access, showrooms | 0 | Admin creates a user + role; showroom delete guard shows open business |
-| 2 | `sprint/02-catalog-hr` | Products, categories, materials, departments, employees | 0 | Create product with material; cost hidden without permission; salary hidden |
-| 3 | `sprint/03-inventory` | Warehouses, stock, adjustments, movements, transfers, low stock, reconciliation | 2 | Adjust stock; transfer between warehouses; low-stock list |
-| 4 | `sprint/04-purchasing-shipping` | Suppliers, purchase orders, carriers/rates/quotes, awaiting shipments | 2, 3 | Receive a PO (stock in); quote a governorate; see awaiting orders |
-| 5 | `sprint/05-sales-orders` | Order lifecycle, concurrency, shipment booking | 3, 4 | Draft → Confirmed → Preparing → Shipped → Delivered; 409 on stale edit |
-| 6 | `sprint/06-checkout` | Confirm-and-pay flow | 5 | Start checkout, pay in sandbox, invoice appears after webhook |
-| 7 | `sprint/07-invoicing` | Invoices, payments, credit notes, PDF, online payment | 5, 6 | Issue from order; partial payment; credit note; PDF |
-| 8 | `sprint/08-payments-exports` | Review queue, refunds, webhook events, Excel exports | 7 | Retry a failed refund; download a completed export |
-| 9 | `sprint/09-dashboard-cleanup` | Dashboard, remove obsolete modules, delete mock data | 1–8 | Dashboard from API; navigation clean; `src/app/mock` deleted |
-| 10 | `sprint/10-hardening-release` | E2E smoke, a11y, performance, docs, deploy config | 9 | Full role-based smoke run; production build |
+| Phase | Goal | Status |
+| --- | --- | --- |
+| 0. Foundation to checkout | Old sprints 0–6 on the real API | Merged |
+| 1. Bug fixes | Fix what the investigation found in sprints 0–6 | Merged in both projects |
+| 2. Invoicing | Invoices, payments, credit notes, PDF, pay online | 2a built, not merged; 2b next |
+| 3. Payments review and exports | Failed refunds, webhook events, Excel export | |
+| 4. Dashboard and cleanup | Real dashboard, no fake data anywhere | |
+| 5. Release | Portal deployed, CI, checks for every role | |
 
 ```mermaid
 flowchart LR
-    S0[0 Contract] --> S1[1 Identity/Showrooms]
-    S0 --> S2[2 Catalog/HR]
-    S2 --> S3[3 Inventory]
-    S3 --> S4[4 Purchasing/Shipping]
-    S4 --> S5[5 Sales Orders]
-    S5 --> S6[6 Checkout]
-    S6 --> S7[7 Invoicing]
-    S7 --> S8[8 Payments/Exports]
-    S1 --> S9[9 Dashboard/Cleanup]
-    S8 --> S9
-    S9 --> S10[10 Hardening]
+    P1[1 Bug fixes] --> P2[2 Invoicing]
+    P2 --> P3[3 Payments and exports]
+    P2 --> P4[4 Dashboard and cleanup]
+    P3 --> P5[5 Release]
+    P4 --> P5
 ```
 
-> Sprint 1 and Sprint 2 can run in parallel after Sprint 0 (different modules).
+Phases 3 and 4 do not depend on each other. Both edit `shell.ts` and `app.routes.ts`, so expect a
+small merge conflict if they run at the same time.
 
----
+### Screens that still show mock data
 
-## 3. Sprint details
-
-### Sprint 0 — Contract foundation
-
-**Branch:** `sprint/00-contract-foundation`
-**Goal:** the portal can log in, keep a session, call the API safely, show real errors,
-gate by permission and format dates/money consistently. Everything else is blocked on this.
-**Depends on:** —
-
-**Backlog**
-
-- [x] **AUTH-01/02/03/04/05** Fix `AuthResponse` → `accessToken`; update `AuthService`
-      and `TokenRefreshService`; rotate both tokens on refresh; replay once then log out.
-- [x] Keep tokens, expiry and the user profile **in memory only** — no `localStorage`
-      or `sessionStorage` for session data; purge legacy keys left by older builds.
-- [x] Bootstrap `GET /profile/me` after login/before the shell renders; put the real user
-      in `TokenService`; remove `MOCK_CURRENT_USER` and `MOCK_NOTIFICATIONS` from the shell.
-- [x] **AUTH-06** `POST /users/{id}/logout-all` wiring (UI lands in Sprint 1).
-- [x] Extend `ApiService` / `RequestOptions` with custom headers (`If-Match`, `Accept`)
-      and `responseType: 'blob'`; add `download(path)` helper.
-- [x] Normalize ProblemDetails (`title`, `detail`, `errors`, `code`, `correlationId`);
-      map 400 / 401 / 403 / 404 / 409 / 423 / 428 / 429 / 499 / 504 to friendly states.
-      Add a 403 page and a global 429 message with `Retry-After`.
-- [x] Add `PermissionService` + `*hasPermission` directive + permission route guard.
-      Short-term source: role name → README matrix; long-term: backend returns
-      `permissions` on `/profile/me`.
-- [x] Shared enum/label maps (order, invoice, payment, stock, transfer, shipment,
-      export statuses; 27 governorates; payment terms/methods) and EGP / `yyyy-MM-dd`
-      formatters. Delete dependence on `MOCK_*` enum arrays in backend-backed modules.
-
-**Status (implemented on this branch):** the foundation is in place and `ng build` +
-`ng test` (20 specs) pass. Session data is memory-only: a hard reload intentionally signs
-the user out, while an in-app refresh (401) keeps the session alive. The blob `download()`
-helper and `If-Match` builder are ready; the invoice PDF/export endpoints that consume
-them arrive in Sprint 7/8. Obsolete modules (projects, tasks, reports, automation,
-notifications, audit, webhooks) keep their mock data until Sprint 9 removes them.
-
-**Exit demo:** log in → correct name/role in the shell → hard reload → login screen
-(memory-only session) → expire the token mid-session → one silent refresh → logout.
-A guarded route shows 403. An invoice PDF and an export file download as blobs. Dates and
-money render as `yyyy-MM-dd` / EGP.
-
-**Out of scope:** any business screen rewrite.
-
----
-
-### Sprint 1 — Identity & showrooms
-
-**Branch:** `sprint/01-identity-showrooms`
-**Goal:** administration is real: users, roles, warehouse access, and showrooms
-(replacing the dead `/customers` module).
-**Depends on:** Sprint 0
-
-**Backlog**
-
-- [x] **USR-01…06** Users list (paged/search), create (password required), edit
-      (no email/password), delete, showroom select, warehouse access
-      (`GET/PUT /users/{id}/warehouses`), force logout.
-- [x] **ROL-01…04** Roles list/detail/create/edit/delete; permission catalogue
-      (`GET /roles/permissions`) grouped as a module × action matrix; system roles
-      read-only; Admin role not editable.
-- [x] **SHW-01…05** Rename the `customers` module to `showrooms`; point the service at
-      `/showrooms`; fields name/email/phone/address/city/country/taxId; search/sort;
-      delete guard dialog showing `openOrders` / `unpaidInvoices` from 409
-      `showroom_has_open_business`; showroom detail links to its orders/invoices.
-- [x] Update navigation: remove "Customers", add "Showrooms".
-
-**Exit demo:** an Admin creates a role with a subset of permissions, creates a
-ShowroomUser bound to a showroom, and assigns warehouses; deleting a showroom with open
-orders is blocked with counts; no request goes to `/customers`.
-
-**Out of scope:** order/invoice screens.
-
----
-
-### Sprint 2 — Catalog & HR
-
-**Branch:** `sprint/02-catalog-hr`
-**Goal:** products, categories, materials, departments and employees are real.
-**Depends on:** Sprint 0
-
-**Backlog**
-
-- [x] **CAT-01…05** Products list with `minPrice`/`maxPrice`/`categoryId`/`materialId`,
-      sort whitelist; full create/edit model (`reorderLevel`, dimensions, weight,
-      material); SKU duplicate 409; detail; price history; soft delete.
-- [x] Cost gating: hide cost column/input without `products.view-cost`; never send
-      `costPrice` without it (backend rejects).
-- [x] Clarify on the UI that `stockQuantity` = **available** (on-hand − reserved).
-- [x] **CAT-06** Categories CRUD (name only; no product count).
-- [x] **CAT-07** Materials list/create/update (no delete).
-- [x] **HR-01** Departments CRUD.
-- [x] **HR-02…05** Employees list/filter by department/position, create/edit/delete;
-      salary column/field only with `employees.view-salary`; salary required on create.
-
-**Exit demo:** InventoryManager creates a product with material, dimensions and reorder
-level; price history shows the change; a user without `products.view-cost` sees no cost;
-HR creates a department and an employee with salary, and an Accountant sees salary but
-cannot edit employees.
-
-**Out of scope:** stock quantities/transfers.
-
----
-
-### Sprint 3 — Inventory
-
-**Branch:** `sprint/03-inventory`
-**Goal:** stock is a ledger in the portal, not an editable number.
-**Depends on:** Sprint 2 (products)
-
-**Backlog**
-
-- [x] **INV-01** Warehouses list/create/edit.
-- [x] **INV-02** Warehouse stock with quantity/reserved/available/reorder and
-      `lowStock` filter.
-- [x] **INV-03** Adjust stock (`delta` + reason) with `products.adjust-stock`.
-- [x] **INV-04** Movement ledger with filters (`productId`, `type`, `referenceId`,
-      `from`, `to`) and running `balanceAfter`.
-- [x] **INV-05…08** Transfers: create, receive, cancel, list/detail with status filter.
-- [x] **INV-09** Low stock list with `shortage`, warehouse filter.
-- [x] **INV-10** Reconciliation screen (balance vs ledger, reserved vs open orders).
-- [x] Remove `MOCK_PRODUCTS` from the stock adjustment screen.
-
-**Exit demo:** adjust +10 and −3 with reasons; receive a transfer; cancel another and
-see stock return; low-stock and reconciliation views render real data. No screen writes
-a stock quantity directly.
-
-**Out of scope:** purchase receipts (Sprint 4), order reservations (Sprint 5).
-
----
-
-### Sprint 4 — Purchasing & shipping setup
-
-**Branch:** `sprint/04-purchasing-shipping`
-**Goal:** suppliers, purchase orders, carriers/rates/quotes and the awaiting-shipments
-list are real.
-**Depends on:** Sprints 2, 3
-
-**Backlog**
-
-- [x] **PUR-01…03** Suppliers CRUD; payment terms from the enum; delete blocked with
-      `in_use` when POs exist.
-- [x] **PUR-04…07** Purchase orders list/filter (status, supplier, dates), create with
-      warehouse + lines (`unitCost`, `quantity`), edit pending, detail, status
-      Pending → Received (stock in) / Cancelled; invalid transition handling.
-- [x] **SHP-01…02** Carriers list/create/edit; active flag; company-fleet row read-only;
-      rates per governorate (`PUT/DELETE /carriers/{id}/rates/{governorate}`).
-- [x] **SHP-03** Shipping quote by governorate: options, availability reason, cheapest,
-      prices only (never carrier phone).
-- [x] **SHP-04** Awaiting shipments list (no prices) for InventoryManager.
-- [x] Remove mock suppliers/purchasing list/detail/form components or rebuild them.
-
-**Exit demo:** create a PO, receive it and see stock increase in the warehouse ledger;
-add a carrier rate for Giza and get a quote with `cheapestCarrierId`; the awaiting list
-shows confirmed orders without a shipment.
-
-**Out of scope:** booking a shipment (Sprint 5); order lifecycle (Sprint 5).
-
----
-
-### Sprint 5 — Sales orders & shipment booking
-
-**Branch:** `sprint/05-sales-orders`
-**Goal:** the full order lifecycle with correct stock reservation, discount approval,
-concurrency and shipment booking.
-**Depends on:** Sprints 3, 4
-
-**Backlog**
-
-- [x] **ORD-01/02/10** Orders list/filter (`status`, `showroomId`, dates), detail,
-      history. Remove `customerId`; use showroom naming.
-- [x] **ORD-03** Create order: showroom, warehouse, payment method, shipping address,
-      **governorate** (27), lines (`productId`, `quantity`, discount **amount**),
-      notes; render structured stock-shortage 409 per line.
-- [x] **ORD-04** Edit draft: payment method, address, governorate, notes + `If-Match`.
-- [x] **ORD-05…09** Submit (discount threshold → PendingApproval), approve, reject
-      (reason), status moves (Preparing/Shipped/Delivered), cancel (reason).
-      Derive available actions from status + permission + shipment presence.
-- [x] **ORD-11/12** Send `If-Match: "<version>"` on every mutation; handle 428 and
-      409 `order_changed` with reload; render `allowedTransitions` from 409.
-- [x] **SHP-05/06** Book shipment (dialog from order detail, multiple vehicles, plate /
-      driver phone) and view shipment (tracking, snapshotted prices).
-- [x] Remove `MOCK_ORDER_STATUSES`; delete the non-existent "delete order" action.
-
-**Exit demo:** create an order with a >10% line discount → submit → PendingApproval →
-approve → Preparing → book shipment → Shipped → Delivered. A second tab edits the same
-order → clean 409 `order_changed`. Cancel releases stock and cancels the shipment.
-
-**Out of scope:** online checkout (Sprint 6) and invoice creation (Sprint 7).
-
----
-
-### Sprint 6 — Checkout (confirm and pay)
-
-**Branch:** `sprint/06-checkout`
-**Goal:** a showroom user or Sales can confirm an order, choose trucks and pay online.
-**Depends on:** Sprint 5
-
-**Backlog**
-
-- [x] **CHK-01** Start checkout from order: pick vehicles from the quote, send
-      `If-Match`, handle `AwaitingPayment` vs `AwaitingApproval`.
-- [x] **CHK-02/03** Checkout panel: status, goods/shipping/total, vehicles, expiry
-      countdown, `customerMessage`; open the Paymob URL; **poll `GET
-      /orders/{id}/checkout` after return** (the redirect is not proof of payment).
-- [x] **CHK-04** Expiry state after 30 minutes (order cancelled, stock released).
-- [x] **CHK-05** Handle `not_checkoutable`, `governorate_missing`,
-      `checkout_in_progress`, and 504 provider timeout ("no money was taken").
-- [x] **CHK-06** Approval stop: no payment link while `PendingApproval`; restart after
-      approval.
-- [x] Show the latest checkout on the order detail.
-
-**Exit demo:** in the Paymob sandbox, start a checkout, pay, and see the checkout become
-Completed with a shipment + invoice. Start another and let it expire. Attempt a second
-checkout while one is open → `checkout_in_progress`.
-
-**Out of scope:** manual invoices and credit notes (Sprint 7).
-
----
-
-### Sprint 7 — Invoicing
-
-**Branch:** `sprint/07-invoicing`
-**Goal:** complete finance: drafts, issue, from-order, payments, credit notes, PDF and
-invoice online payment.
-**Depends on:** Sprints 5, 6
-
-**Backlog**
-
-- [ ] **FIN-01/02** Invoice list/filter (`status`, `paymentStatus`, showroom, dates) and
-      detail with lines, payments, credit notes, balances, `refundDue`, computed
-      payment status.
-- [ ] **FIN-03/04/05** Draft create/edit/delete; issue (`INV-yyyy-000001`, double click
-      → 409); from-order for Shipped/Delivered.
-- [ ] **FIN-06/07** Record payment (amount/method `Cash`/`CreditCard`/date/reference,
-      never above balance); credit note (reason + per-line net, capped).
-- [ ] **FIN-08/09** Invoice PDF download; online payment start → open URL → poll detail
-      until the webhook is processed.
-- [ ] Rewrite the invoice models (no `customerId`, no `paidAt`) and remove
-      `MOCK_CUSTOMERS`, `MOCK_INVOICES`, `MOCK_PAYMENT_METHODS`, `MOCK_TAX_RATES`.
-- [ ] Keep invoice `status` and `paymentStatus` as two separate badges.
-
-**Exit demo:** create a draft with two lines and tax → issue → record a partial payment →
-status PartiallyPaid → add a credit note → balance updates → download the PDF. An order
-invoice total matches the checkout total to the piaster.
-
-**Out of scope:** exports and refunds review (Sprint 8).
-
----
-
-### Sprint 8 — Payments review & exports
-
-**Branch:** `sprint/08-payments-exports`
-**Goal:** accountants can clear money that needs a person and download Excel exports.
-**Depends on:** Sprint 7
-
-**Backlog**
-
-- [ ] **PAY-01** Attention badge from `GET /payments/attention`.
-- [ ] **PAY-02/03** Webhook events list/filter and detail (redacted payload, read-only).
-- [ ] **PAY-04** Resolve a webhook event with a note.
-- [ ] **PAY-05/06/07** Failed refunds list, retry, manual resolve with note.
-- [ ] **FIN-11 / EXP-01** Start invoice export by year → poll job → download file;
-      show Pending/Running/Completed/Failed, rows, size, error; owner-only, 409
-      `export_not_ready`.
-- [ ] Repurpose the mock "Webhooks" module into "Payments → Webhook events"; remove
-      generic webhook endpoints/deliveries.
-
-**Exit demo:** an accountant retries a failed refund and resolves another manually; a
-webhook event that needs review is closed with a note; a 2026 invoice export completes
-and downloads.
-
-**Out of scope:** dashboard (Sprint 9).
-
----
-
-### Sprint 9 — Dashboard & cleanup
-
-**Branch:** `sprint/09-dashboard-cleanup`
-**Goal:** the management dashboard is real and the template leftovers are gone.
-**Depends on:** Sprints 1–8
-
-**Backlog**
-
-- [ ] **DSH-01…03** Dashboard from `GET /dashboard`: monthly net sales, top 10 products
-      and showrooms, overdue count/amount, below-reorder count + items, `generatedAt`;
-      zero-filled months; showroom-scoped for showroom users.
-- [ ] Remove modules with no backend: Projects, Tasks, Automation, Audit, Reports
-      (or move Reports to a backlog decision), and the generic Webhooks/Notifications
-      screens.
-- [ ] Delete `src/app/mock/mock-data.ts` and every `@mock` import; delete the `@mock`
-      tsconfig path.
-- [ ] Update `shell.ts` navigation to the target structure; remove mock counts.
-- [ ] Update `README.md` with the real modules, roles and sprint history.
-
-**Exit demo:** dashboard numbers match the API for Admin and for a showroom user;
-`grep -r "@mock" src/app` returns nothing; navigation has no dead screens.
-
-**Out of scope:** hardening (Sprint 10).
-
----
-
-### Sprint 10 — Hardening & release
-
-**Branch:** `sprint/10-hardening-release`
-**Goal:** ship-ready quality across roles and environments.
-**Depends on:** Sprint 9
-
-**Backlog**
-
-- [ ] Role-based smoke matrix: Admin, Manager, InventoryManager, Accountant, Sales,
-      ShowroomUser, User — one happy path per role.
-- [ ] Failure-path pass: 401/403/404/409/423/428/429/499/504, stock shortage, stale
-      order, expired checkout, refund failure.
-- [ ] Accessibility and keyboard pass on forms, dialogs and tables.
-- [ ] Performance pass: list pages, dashboard, invoice detail; check bundle size.
-- [ ] CI: `ng build` + tests; add a guard against new `@mock` imports.
-- [ ] Environment/CORS confirmation; document Paymob sandbox and backend secrets.
-- [ ] Release notes and rollback note per sprint.
-
-**Exit demo:** full smoke script passes for all roles; production build is green;
-no mock imports; docs updated.
-
----
-
-## 4. Release milestones
-
-| Milestone | After sprint | What is usable |
+| Screens | Phase | What happens |
 | --- | --- | --- |
-| M1 — Foundation | 2 | Login/session, users, roles, showrooms, catalog, HR |
-| M2 — Operations | 5 | Inventory, purchasing, shipping setup, full order lifecycle |
-| M3 — Money | 8 | Checkout, invoicing, payments review, exports |
-| M4 — Release | 10 | Dashboard, cleanup, hardening |
+| Webhooks | 3 | Replaced by Payments → Webhook events |
+| Dashboard | 4 | Rebuilt on the API |
+| Projects, Tasks, Automation, Audit, Reports, Notifications | 4 | Removed: the backend has no such feature |
 
----
+## 2. How to work
 
-## 5. Scenario → sprint traceability
+- One branch per phase part, cut from an up-to-date `main`: `phase/2a-invoices-read`, `phase/2b-invoice-drafts`, …
+- One PR per part, squash-merged. Each part can be released on its own.
+- When a part needs a backend change, merge and deploy the backend first.
+- The local branches `sprint/07` to `sprint/10` hold only an old planning commit. Do not build on them.
 
-| Scenario IDs | Sprint |
+**Done means:**
+
+- No `@mock` import in the modules the part touched.
+- Loading, empty, error and no-permission states exist.
+- Buttons and routes check the same permission as the endpoint they call.
+- Order changes send `If-Match` and handle 428 and 409 `order_changed`.
+- Money uses the `money` pipe; dates use `dateTime` or `formatDate`.
+- New logic has a test, and `ng build` and `ng test` pass.
+- The happy path and one failure were clicked through against a running API.
+
+**Reuse these instead of writing new ones:**
+
+| Need | Use |
 | --- | --- |
-| AUTH-01…06 | 0 (AUTH-06 UI in 1) |
-| USR-01…06, ROL-01…04, SHW-01…05 | 1 |
-| CAT-01…07, HR-01…05 | 2 |
-| INV-01…10 | 3 |
-| PUR-01…07, SHP-01…04 | 4 |
-| ORD-01…12, SHP-05…06 | 5 |
-| CHK-01…06 | 6 |
-| FIN-01…10 | 7 |
-| PAY-01…07, FIN-11, EXP-01 | 8 |
-| DSH-01…03, NTF-01, WEB-01, AUD-01 | 9 |
-| Cross-cutting hardening | 10 |
+| Pick a product, showroom or supplier | `RemoteSelect` (searches the server; never load `pageSize: 100` for these) |
+| Show names for ids in a list | `lookup()` |
+| List page with paging and errors | `listState()` and `DataTable` |
+| Create or edit form | `entityForm()` |
+| Ask for a reason or note | `ReasonDialog` |
+| Download a file | `ApiService.download()` |
+| Status labels | `shared/data/labels.ts` (invoice, payment, refund, webhook and export labels already exist) |
 
----
+## 3. Phase 1: bug fixes
 
-## 6. Risks and decisions to close before starting
+**Branch:** `fix/phase-1` in both projects. Merge and deploy the **backend first**: until it returns
+permissions, users with a custom role see an empty menu.
 
-1. **Permissions in `/profile/me`** — needed for true permission gating. Until then,
-   Sprint 0 uses a role→permission map and the server 403 as the source of truth.
-2. **Notifications** — the WhatsApp outbox has no read endpoint; Sprint 9 removes the
-   mock screen unless the backend adds one.
-3. **Reports** — no backend endpoints; Sprint 9 removes or defers them.
-4. **Audit** — replace with order history + payment webhook events; no generic audit.
-5. **Customers → Showrooms** — confirmed rename in Sprint 1.
-6. **Bilingual UI** — decide before Sprint 1 so labels/i18n are not reworked later.
-7. **API availability** — `http://localhost:5013` reachable and CORS allows
-   `http://localhost:4200` before Sprint 0 exits.
+- [x] Checkout and shipment booking can no longer cancel a paid order (backend and portal)
+- [x] A failed checkout no longer claims that no money was taken
+- [x] Creating and editing purchase orders works (dates were sent and read in the wrong format)
+- [x] Production builds call `/api` instead of `localhost:5013`
+- [x] Permissions come from `GET /profile/me`, so custom roles work
+- [x] Inventory managers can book shipments from the awaiting list
+- [x] Product, showroom and supplier dropdowns search the server
+- [x] Each role lands on a page it may open
+- [x] Guards, transfer actions, dialogs, dates, money and wording fixes
+- [x] The new-order form no longer resets when a product is picked
+- [x] Merge both PRs
+- [ ] Click through a failed checkout, and the hidden checkout and booking buttons (not checked in the browser yet)
+
+## 4. Phase 2: invoicing
+
+**Goal:** an accountant can bill and settle everything; a showroom can see and pay its own invoices.
+**Needs:** phase 1.
+
+### 2a. Read (FIN-01, FIN-02, FIN-09)
+
+- [x] Rewrite `invoices/data/models.ts` and the service to match the API. Today they have `paidAt` and
+      `paymentMethod`, which do not exist, and lack number, paid, credited, balance, refund due,
+      payments and credit notes.
+- [x] List with filters: status, payment status, showroom, dates; search by invoice number.
+- [x] Detail with lines, payments, credit notes and balances. Status and payment status are two badges.
+- [x] PDF download.
+- [x] Order detail shows the invoice number, not its id.
+- [x] Backend: `GET /invoices` now applies the `status` filter; it accepted it and ignored it.
+- [x] The mock invoice form is gone, with `LineItemsEditor` and the product picker only it used. 2b adds the real one.
+
+### 2b. Drafts and issuing (FIN-03 to FIN-06)
+
+- [ ] New form, routes and "New invoice" button: create, edit and delete drafts; issue with a confirmation.
+- [ ] "Create invoice" on shipped and delivered orders that have none.
+- [ ] Hide edit, delete and issue on invoices that came from an order: the API refuses them.
+
+### 2c. Settling (FIN-07, FIN-08)
+
+- [ ] Record payment: Cash or CreditCard only, at most the balance, dated from the invoice date to today.
+- [ ] Credit note: reason and a net amount per line. The API does not return how much of each line is
+      left to credit, so show its error on the line (`lines[0].netAmount`: "Only 120.00 of this line can
+      still be credited"). `applyServerErrors` only finds top-level fields today; extend it to line fields.
+
+### 2d. Pay online and the showroom user (FIN-10)
+
+- [ ] "Pay online" for `invoices.pay-online`: open the payment page, then poll the invoice until it is paid.
+- [ ] Public `/payment-result` page, outside the login guard: "Payment submitted, go back to your order or
+      invoice". The return from Paymob opens without a session, and is **not** proof of payment. Set it
+      as `Payments:Paymob:RedirectionUrl`.
+- [ ] Order detail for a showroom user: no link to the showroom page (they get a 403) and no
+      "Book a shipment" notice, which is not theirs to act on.
+
+**Finished when:** a draft with two lines is issued, partly paid, credited and downloaded as PDF with
+balances matching the API at every step; and a paid checkout order shows an invoice equal to the
+checkout total.
+
+## 5. Phase 3: payments review and exports
+
+**Goal:** accountants clear the payments that need a person, and download yearly exports.
+**Needs:** phase 2 (links to invoices). 3a and 3b can be separate PRs.
+
+### 3a. Payments that need a person (PAY-01 to PAY-07)
+
+- [ ] Finance menu badge from `GET /payments/attention`.
+- [ ] Refunds list (failed ones by default) with retry, and resolve by hand with a note.
+- [ ] Webhook events list and detail. The payload is already redacted: show it read-only. Search matches a
+      full transaction id only.
+- [ ] Resolve an event with a note, for `NeedsReview` and `Failed` only.
+- [ ] On 409 `invalid_transition`, reload: someone else handled it first.
+- [ ] Delete the mock Webhooks module.
+
+### 3b. Excel export (FIN-11, EXP-01)
+
+- [ ] Start an export by year, poll it, show rows, size or error, then download.
+- [ ] There is no endpoint that lists past exports, so the page only knows the export it started. Say so on
+      the page: leaving it means starting again.
+
+**Finished when:** a failed refund is retried and another is resolved with a note, the badge drops, and a
+yearly export downloads and opens.
+
+## 6. Phase 4: dashboard and cleanup
+
+**Goal:** nothing in the portal is fake.
+**Needs:** phase 2. Deleting the mock file also needs 3a, which replaces the mock webhooks.
+
+### 4a. Dashboard (DSH-01 to DSH-03)
+
+- [ ] Rebuild on `GET /dashboard`: 12 months of net sales, top 10 products and showrooms, overdue count
+      and amount, items below reorder level, and the time the figures were generated.
+
+### 4b. Cleanup
+
+- [ ] Remove Projects, Tasks, Automation, Audit, Reports and Notifications: modules, routes, menu entries,
+      the bell and "Notification preferences".
+- [ ] Remove unused code: `roleGuard`,
+      `modules/constants.ts`, `core/models.ts`, `listSummery`, `placeholderPage`, and `ConfirmDialog` once
+      nothing uses it.
+- [ ] Merge the duplicate warehouses service (`users/data`) and materials service (`products/data`).
+- [ ] Delete `src/app/mock` and the `@mock` path in `tsconfig.json`.
+
+**Finished when:** `grep -r "@mock" src` finds nothing, every menu entry opens a real screen, and the
+dashboard matches the API.
+
+## 7. Phase 5: release
+
+**Goal:** the portal and API run together on one domain, checked for every role.
+**Needs:** phases 3 and 4.
+
+### 5a. Deployment (backend repository, `deploy/`)
+
+- [ ] Build the portal into the nginx image: `/` serves the app and falls back to `index.html`; `/api` and
+      `/health` go to the API. Today nginx sends everything to the API.
+- [ ] Do not cache `index.html`; cache the hashed files for a long time.
+- [ ] Add security headers for the portal pages, with a content policy that allows its own scripts and styles.
+- [ ] Pass the Paymob and WhatsApp settings in `compose.prod.yaml`. It passes none, so online payment is off
+      in production. `Payments:Paymob:ApiKey` is required too, but missing from the README table.
+- [ ] Update `smoke.sh`: `/swagger/...` will return the portal page with status 200, which the script reports
+      as "swagger is exposed". Check the content instead, and check that `/` serves the portal.
+
+### 5b. Quality
+
+- [ ] Portal CI: build, tests, and a check that fails on `@mock`.
+- [ ] Tests for order actions, checkout states, and invoice payments and credit notes.
+- [ ] One happy path for each role: Admin, Manager, InventoryManager, Accountant, Sales, ShowroomUser, User,
+      and one custom role.
+- [ ] Failures: 401, 403, 404, 409, 423, 429, 504, stock shortage, stale order, expired checkout.
+- [ ] A real payment in the Paymob sandbox: paid, declined, expired, and refunded.
+- [ ] Keyboard and screen reader pass on forms, dialogs and tables.
+- [ ] Replace the default Angular README with setup, roles and deployment.
+
+**Finished when:** a clean machine goes from checkout to a paid sandbox order by following the README, and
+the smoke script and the role list pass.
+
+### Small backend items
+
+| Item | Needed by |
+| --- | --- |
+| `GET /shipments/awaiting` returns only the 200 oldest orders, so new ones can be missing. Add paging. | Phase 5 |
+| Cancelling an order that was paid online leaves its invoice issued and starts no refund (decision 1). | Phase 2 |
+| Optional: return the amount left to credit per invoice line. | 2c works without it |
+| Optional: return the showroom name in the invoice list. The portal now asks for each showroom separately. | 2a works without it |
+| Optional: list a user's past exports. | 3b works without it |
+
+## 8. Decisions
+
+| # | Question | Recommendation | Decide before |
+| --- | --- | --- | --- |
+| 1 | What happens when a paid order is cancelled? | Refuse it until a credit note covers the invoice | Phase 2c |
+| 2 | Should a page refresh keep the user signed in? | Keep today's behaviour for release. Changing it safely means moving the refresh token to an HttpOnly cookie in the backend | Phase 5 |
+| 3 | Is the portal English only, or also Arabic? | **Decided 2026-12-22: English only.** No translation or right-to-left work in any phase | Decided |
+| 4 | Are reports or a WhatsApp message log needed? | Not for this release: neither has an endpoint | Phase 4 |
+
+## 9. Old sprints to phases
+
+| Old sprint | Now |
+| --- | --- |
+| 0 to 6 | Done (fixes in phase 1) |
+| 7 Invoicing | Phase 2 |
+| 8 Payments and exports | Phase 3 |
+| 9 Dashboard and cleanup | Phase 4 |
+| 10 Hardening and release | Phase 5 |

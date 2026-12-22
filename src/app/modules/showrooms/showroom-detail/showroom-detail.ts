@@ -79,7 +79,8 @@ export class ShowroomDetail {
     { key: 'totalAmount', label: 'Total', type: 'money' },
   ];
   protected readonly invoiceColumns: Column[] = [
-    { key: 'invoiceDate', label: 'Date', type: 'strong' },
+    { key: 'number', label: 'Invoice', type: 'strong', value: (row) => row.number ?? 'Not issued' },
+    { key: 'invoiceDate', label: 'Date' },
     { key: 'dueDate', label: 'Due' },
     { key: 'status', label: 'Status', type: 'badge' },
     { key: 'totalAmount', label: 'Total', type: 'money' },

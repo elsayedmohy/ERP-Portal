@@ -1,151 +1,199 @@
 <div class="page">
-  <app-page-header
-    [heading]="invoice.number"
-    [subtitle]="invoice.customer"
-    [breadcrumbs]="[
-      { label: 'Finance' },
-      { label: 'Invoices', link: '/invoices' },
-      { label: invoice.number },
-    ]"
-  >
-    <button tuiButton appearance="secondary" size="m" iconStart="@tui.download" type="button">
-      Download PDF
-    </button>
-    <a
-      tuiButton
-      appearance="secondary"
-      size="m"
-      iconStart="@tui.pencil"
-      [routerLink]="['/invoices', invoice.id, 'edit']"
-      >Edit</a
+  @if (loading()) {
+    <page-loader />
+  } @else if (error()) {
+    <app-error-state heading="Couldn't load invoice" [message]="error()!" (retry)="load()">
+      <a tuiButton size="s" appearance="secondary" routerLink="/invoices">Back to invoices</a>
+    </app-error-state>
+  } @else if (invoice(); as invoice) {
+    <app-page-header
+      [heading]="invoice.number ?? 'Draft invoice'"
+      [subtitle]="invoice.showroomName"
+      [breadcrumbs]="[
+        { label: 'Finance' },
+        { label: 'Invoices', link: '/invoices' },
+        { label: invoice.number ?? 'Draft' },
+      ]"
     >
-    <button
-      tuiButton
-      appearance="flat-destructive"
-      size="m"
-      iconStart="@tui.trash-2"
-      type="button"
-      (click)="deleteOpen.set(true)"
-    >
-      Delete
-    </button>
-    <button
-      tuiButton
-      size="m"
-      iconStart="@tui.circle-check"
-      type="button"
-      (click)="payOpen.set(true)"
-    >
-      Mark as paid
-    </button>
-  </app-page-header>
-
-  <section tuiCardLarge appearance="outline-grayscale" class="sheet">
-    <header class="sheet__head">
-      <div>
-        <h2 class="sheet__title">Invoice</h2>
-        <span class="muted">{{ invoice.number }}</span>
-      </div>
-      <app-status-badge [status]="invoice.status" size="l" />
-    </header>
+      <button
+        tuiButton
+        appearance="secondary"
+        size="m"
+        iconStart="@tui.download"
+        type="button"
+        [disabled]="downloading()"
+        (click)="downloadPdf(invoice)"
+      >
+        {{ downloading() ? 'Downloading…' : 'Download PDF' }}
+      </button>
+    </app-page-header>
 
     <div class="grid-3">
-      <div>
-        <span class="muted">Billed to</span>
-        <p class="block">
-          <strong>{{ customer.name }}</strong
-          ><br />
-          {{ customer.address }}<br />
-          {{ customer.city }}, {{ customer.country }}<br />
-          Tax ID: {{ customer.taxId }}
-        </p>
-      </div>
-      <div>
-        <span class="muted">Invoice date</span>
-        <p class="block">{{ invoice.invoiceDate }}</p>
-        <span class="muted">Due date</span>
-        <p class="block">{{ invoice.dueDate }}</p>
-      </div>
-      <div>
-        <span class="muted">Amount due</span>
-        <p class="amount">$ {{ invoice.totalAmount | number: '1.2-2' }}</p>
-      </div>
-    </div>
+      <section tuiCardLarge appearance="outline-grayscale" class="span-2">
+        <header tuiHeader="h5"><h3 tuiTitle>Lines</h3></header>
+        <div class="table-wrap">
+          <table tuiTable size="m" class="full-width">
+            <thead>
+              <tr>
+                <th tuiTh>Description</th>
+                <th tuiTh class="num">Quantity</th>
+                <th tuiTh class="num">Unit price</th>
+                <th tuiTh class="num">Discount</th>
+                <th tuiTh class="num">Net</th>
+                <th tuiTh class="num">Tax</th>
+                <th tuiTh class="num">Total</th>
+              </tr>
+            </thead>
+            <tbody tuiTbody>
+              @for (line of invoice.lines; track line.id) {
+                <tr>
+                  <td tuiTd>{{ line.description }}</td>
+                  <td tuiTd class="num">{{ line.quantity }}</td>
+                  <td tuiTd class="num">{{ line.unitPrice | money }}</td>
+                  <td tuiTd class="num">{{ line.discount | money }}</td>
+                  <td tuiTd class="num">{{ line.lineNet | money }}</td>
+                  <td tuiTd class="num">
+                    {{ line.lineTax | money }}
+                    <small class="muted">({{ line.taxRate }}%)</small>
+                  </td>
+                  <td tuiTd class="num">{{ line.lineTotal | money }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
 
-    <div class="table-wrap">
-      <table tuiTable size="m" class="full-width">
-        <thead>
-          <tr>
-            <th tuiTh>Description</th>
-            <th tuiTh class="num">Qty</th>
-            <th tuiTh class="num">Unit price</th>
-            <th tuiTh class="num">Tax</th>
-            <th tuiTh class="num">Amount</th>
-          </tr>
-        </thead>
-        <tbody tuiTbody>
-          @for (line of invoice.lines; track $index) {
-            <tr>
-              <td tuiTd>{{ line.product }}</td>
-              <td tuiTd class="num">{{ line.quantity }}</td>
-              <td tuiTd class="num">$ {{ line.unitPrice | number: '1.2-2' }}</td>
-              <td tuiTd class="num">{{ line.taxRate ?? 0 }}%</td>
-              <td tuiTd class="num">$ {{ line.quantity * line.unitPrice | number: '1.2-2' }}</td>
-            </tr>
+        <dl class="totals">
+          <dt>Subtotal</dt>
+          <dd>{{ invoice.subtotal | money }}</dd>
+          <dt>Discount</dt>
+          <dd>{{ invoice.discountTotal | money }}</dd>
+          <dt>Tax</dt>
+          <dd>{{ invoice.taxAmount | money }}</dd>
+          <dt><strong>Total</strong></dt>
+          <dd>
+            <strong>{{ invoice.totalAmount | money }}</strong>
+          </dd>
+          @if (invoice.status === 'Issued') {
+            <dt>Paid</dt>
+            <dd>{{ invoice.amountPaid | money }}</dd>
+            <dt>Credited</dt>
+            <dd>{{ invoice.creditedAmount | money }}</dd>
+            @if (invoice.refundDue > 0) {
+              <dt><strong>Refund due</strong></dt>
+              <dd>
+                <strong>{{ invoice.refundDue | money }}</strong>
+              </dd>
+            } @else {
+              <dt><strong>Balance</strong></dt>
+              <dd>
+                <strong>{{ invoice.balance | money }}</strong>
+              </dd>
+            }
           }
-        </tbody>
-      </table>
+        </dl>
+      </section>
+
+      <section tuiCardLarge appearance="outline-grayscale">
+        <header tuiHeader="h5"><h3 tuiTitle>Summary</h3></header>
+        <dl class="dl">
+          <dt>Status</dt>
+          <dd><app-status-badge [status]="statusLabels[invoice.status]" /></dd>
+          @if (invoice.paymentStatus; as paymentStatus) {
+            <dt>Payment</dt>
+            <dd><app-status-badge [status]="paymentStatusLabels[paymentStatus]" /></dd>
+          }
+          <dt>Showroom</dt>
+          <dd>
+            <a
+              *hasPermission="'showrooms.read'; else showroomName"
+              tuiLink
+              [routerLink]="['/showrooms', invoice.showroomId]"
+              >{{ invoice.showroomName }}</a
+            >
+            <ng-template #showroomName>{{ invoice.showroomName }}</ng-template>
+          </dd>
+          <dt>Invoice date</dt>
+          <dd>{{ invoice.invoiceDate }}</dd>
+          <dt>Due date</dt>
+          <dd>{{ invoice.dueDate }}</dd>
+          @if (invoice.orderId; as orderId) {
+            <dt>Order</dt>
+            <dd>
+              <ng-container *hasPermission="'orders.read'; else orderNumber">
+                <a tuiLink [routerLink]="['/orders', orderId]">#{{ orderId.slice(0, 8) }}</a>
+              </ng-container>
+              <ng-template #orderNumber>#{{ orderId.slice(0, 8) }}</ng-template>
+            </dd>
+          }
+        </dl>
+      </section>
     </div>
 
-    <dl class="totals">
-      <dt>Subtotal</dt>
-      <dd>$ {{ invoice.totalAmount | number: '1.2-2' }}</dd>
-      <dt>Tax</dt>
-      <dd>$ 0.00</dd>
-      <dt><strong>Total</strong></dt>
-      <dd>
-        <strong>$ {{ invoice.totalAmount | number: '1.2-2' }}</strong>
-      </dd>
-    </dl>
-  </section>
+    @if (invoice.status === 'Issued') {
+      <section tuiCardLarge appearance="outline-grayscale">
+        <header tuiHeader="h5"><h3 tuiTitle>Payments</h3></header>
+        @if (invoice.payments.length === 0) {
+          <p class="muted">No payments recorded yet.</p>
+        } @else {
+          <div class="table-wrap">
+            <table tuiTable size="m" class="full-width">
+              <thead>
+                <tr>
+                  <th tuiTh>Date</th>
+                  <th tuiTh>Method</th>
+                  <th tuiTh>Reference</th>
+                  <th tuiTh class="num">Amount</th>
+                </tr>
+              </thead>
+              <tbody tuiTbody>
+                @for (payment of invoice.payments; track payment.id) {
+                  <tr>
+                    <td tuiTd>{{ payment.paymentDate }}</td>
+                    <td tuiTd>{{ methodLabels[payment.method] }}</td>
+                    <td tuiTd>{{ payment.reference ?? '—' }}</td>
+                    <td tuiTd class="num">{{ payment.amount | money }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
 
-  <!-- Mark as paid dialog (UI only) -->
-  <ng-template
-    let-observer
-    [tuiDialogOptions]="{ size: 's', label: 'Mark invoice as paid' }"
-    [(tuiDialog)]="payOpen"
-  >
-    <form tuiForm="m" [formGroup]="payForm">
-      <tui-textfield>
-        <label tuiLabel>Payment date</label>
-        <input tuiInputDate formControlName="paymentDate" />
-        <tui-calendar *tuiDropdown />
-      </tui-textfield>
-      <tui-textfield tuiChevron>
-        <label tuiLabel>Payment method</label>
-        <input tuiSelect formControlName="paymentMethod" />
-        <tui-data-list-wrapper *tuiDropdown [items]="paymentMethods" />
-      </tui-textfield>
-      <footer>
-        <button
-          tuiButton
-          appearance="secondary"
-          size="m"
-          type="button"
-          (click)="observer.complete()"
-        >
-          Cancel
-        </button>
-        <button tuiButton size="m" type="button" (click)="observer.complete()">
-          Confirm payment
-        </button>
-      </footer>
-    </form>
-  </ng-template>
-
-  <app-confirm-dialog
-    [(open)]="deleteOpen"
-    heading="Delete invoice?"
-    message="Only Draft invoices can be deleted."
-  />
+      @if (invoice.creditNotes.length) {
+        <section tuiCardLarge appearance="outline-grayscale">
+          <header tuiHeader="h5"><h3 tuiTitle>Credit notes</h3></header>
+          <div class="table-wrap">
+            <table tuiTable size="m" class="full-width">
+              <thead>
+                <tr>
+                  <th tuiTh>Number</th>
+                  <th tuiTh>Date</th>
+                  <th tuiTh>Reason</th>
+                  <th tuiTh class="num">Net</th>
+                  <th tuiTh class="num">Tax</th>
+                  <th tuiTh class="num">Total</th>
+                </tr>
+              </thead>
+              <tbody tuiTbody>
+                @for (note of invoice.creditNotes; track note.id) {
+                  <tr>
+                    <td tuiTd>
+                      <code>{{ note.number }}</code>
+                    </td>
+                    <td tuiTd>{{ note.creditDate }}</td>
+                    <td tuiTd>{{ note.reason }}</td>
+                    <td tuiTd class="num">{{ note.netAmount | money }}</td>
+                    <td tuiTd class="num">{{ note.taxAmount | money }}</td>
+                    <td tuiTd class="num">{{ note.totalAmount | money }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    }
+  }
 </div>
