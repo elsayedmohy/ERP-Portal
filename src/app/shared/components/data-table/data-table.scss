@@ -34,14 +34,3 @@
 .pagination {
   margin-block-start: 0.75rem;
 }
-
-.progress {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-inline-size: 8rem;
-
-  progress {
-    flex: 1;
-  }
-}

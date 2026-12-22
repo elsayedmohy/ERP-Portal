@@ -16,8 +16,8 @@ import { requiredNumber, requiredText } from '@shared/forms/form-utils';
 import { UI } from '@shared/ui';
 import { Category } from '../../categories/data/models';
 import { CategoriesService } from '../../categories/data/categories.service';
-import { Material, ProductDetails, ProductRequest } from '../data/models';
-import { MaterialsService } from '../data/materials.service';
+import { ProductDetails, ProductRequest } from '../data/models';
+import { Material, MaterialsService } from '../../materials/data/materials.service';
 import { ProductsService } from '../data/products.service';
 
 @Component({

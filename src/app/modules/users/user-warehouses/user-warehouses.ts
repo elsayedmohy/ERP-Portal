@@ -10,8 +10,9 @@ import { AlertService } from '@core/services/alert.service';
 import { toApiErrorResponse } from '@core/utils/api-error.util';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { UsersService } from '../data/users.service';
-import { WarehousesService } from '../data/warehouses.service';
-import { UserResponse, Warehouse } from '../data/models';
+import { Warehouse } from '../../warehouses/data/models';
+import { WarehousesService } from '../../warehouses/data/warehouses.service';
+import { UserResponse } from '../data/models';
 
 @Component({
   selector: 'app-user-warehouses',

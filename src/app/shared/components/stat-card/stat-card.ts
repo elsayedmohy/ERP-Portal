@@ -11,11 +11,6 @@ import { UI } from '../../ui';
         <div tuiAvatar size="s" appearance="accent" [tuiAvatar]="icon()"></div>
       </div>
       <strong class="value">{{ value() }}</strong>
-      @if (trend()) {
-        <span tuiBadge [appearance]="positive() ? 'positive' : 'negative'" size="s">{{
-          trend()
-        }}</span>
-      }
     </div>
   `,
   styles: `
@@ -41,6 +36,4 @@ export class StatCard {
   readonly label = input.required<string>();
   readonly value = input.required<string>();
   readonly icon = input('@tui.chart-line');
-  readonly trend = input('');
-  readonly positive = input(true);
 }

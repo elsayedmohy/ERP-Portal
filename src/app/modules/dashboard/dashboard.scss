@@ -1,34 +1,17 @@
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1rem;
+
+  @media (max-width: 1280px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+  }
 }
 
-.chart {
-  block-size: 15rem;
-  color: var(--tui-chart-categorical-00);
-}
-
-.ring {
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
-  padding-block: 1rem;
-}
-
-.legend {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.dot {
-  display: inline-block;
-  inline-size: 0.625rem;
-  block-size: 0.625rem;
-  margin-inline-end: 0.375rem;
-  border-radius: 50%;
+// Taiga pushes the last part of a card down; the shorter list must stay under its title.
+app-ranking {
+  margin-block-start: 0 !important;
 }

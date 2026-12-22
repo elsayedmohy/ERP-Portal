@@ -66,12 +66,6 @@
                     {{ value }}
                   }
                 }
-                @case ('progress') {
-                  <div class="progress">
-                    <progress tuiProgressBar size="xs" max="100" [value]="value"></progress>
-                    <span class="muted">{{ value }}%</span>
-                  </div>
-                }
                 @case ('date') {
                   {{ date(value) }}
                 }

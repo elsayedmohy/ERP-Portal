@@ -1,7 +1,6 @@
 import { Signal, computed, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, catchError, map, of, switchMap, tap, filter } from 'rxjs';
-import { PagedResult } from '../../modules/models';
 import { toApiErrorResponse } from '@core/utils/api-error.util';
 
 export interface ListState<T> {
@@ -48,15 +47,6 @@ export function listState<Q, T>(
     initialLoading: computed(() => loading() && data() === undefined),
     error: error.asReadonly(),
     reload: () => reloadTick.update((n) => n + 1),
-  };
-}
-
-export function placeholderPage<T>(rows = 8): PagedResult<T> {
-  return {
-    items: Array.from({ length: rows }, () => ({}) as T),
-    page: 1,
-    pageSize: rows,
-    total: 0,
   };
 }
 

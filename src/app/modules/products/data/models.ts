@@ -1,10 +1,6 @@
 import { PageQuery } from '../../models';
 import { Category } from '../../categories/data/models';
-
-export interface Material {
-  id: string;
-  name: string;
-}
+import { Material } from '../../materials/data/materials.service';
 
 export interface ProductQuery extends PageQuery {
   minPrice?: number | null;

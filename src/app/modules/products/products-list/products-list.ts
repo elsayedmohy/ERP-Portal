@@ -22,8 +22,7 @@ import { Category } from '../../categories/data/models';
 import { CategoriesService } from '../../categories/data/categories.service';
 import { Product, ProductQuery } from '../data/models';
 import { ProductsService } from '../data/products.service';
-import { MaterialsService } from '../data/materials.service';
-import { Material } from '../data/models';
+import { Material, MaterialsService } from '../../materials/data/materials.service';
 
 @Component({
   selector: 'app-products-list',

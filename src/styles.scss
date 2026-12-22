@@ -92,12 +92,6 @@ tui-root {
   white-space: pre-wrap;
 }
 
-.inline-link {
-  display: inline-flex;
-  margin-block-start: 0.5rem;
-  font: var(--tui-typography-body-s);
-}
-
 .hint {
   margin-block-start: -0.5rem;
   font: var(--tui-typography-body-s);

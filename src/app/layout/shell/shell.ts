@@ -140,28 +140,11 @@ export const NAV: readonly NavGroup[] = [
     ],
   },
   {
-    label: 'Work',
-    icon: '@tui.folder-kanban',
-    items: [
-      { label: 'Projects', icon: '@tui.folder', link: '/projects' },
-      { label: 'Tasks', icon: '@tui.list-checks', link: '/tasks' },
-    ],
-  },
-  {
-    label: 'Insights',
-    icon: '@tui.chart-pie',
-    items: [
-      { label: 'Reports', icon: '@tui.chart-column', link: '/reports' },
-      { label: 'Audit log', icon: '@tui.history', link: '/audit' },
-    ],
-  },
-  {
     label: 'Administration',
     icon: '@tui.settings',
     items: [
       { label: 'Users', icon: '@tui.user-cog', link: '/users', permission: P.usersRead },
       { label: 'Roles', icon: '@tui.shield', link: '/roles', permission: P.rolesRead },
-      { label: 'Automation', icon: '@tui.workflow', link: '/automation' },
     ],
   },
 ];
@@ -177,7 +160,6 @@ export class Shell {
   protected readonly auth = inject(AuthService);
   protected readonly theme = computed(() => (this.darkMode() ? 'dark' : 'light'));
   protected readonly expanded = signal(true);
-  protected notificationsOpen = signal(false);
   protected userMenuOpen = signal(false);
 
   private readonly tokenService = inject(TokenService);

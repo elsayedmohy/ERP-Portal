@@ -37,12 +37,6 @@ export interface UserWarehousesRequest {
   warehouseIds: string[];
 }
 
-export interface Warehouse {
-  id: string;
-  code: string;
-  name: string;
-}
-
 type UserField = 'firstName' | 'lastName' | 'email' | 'password';
 
 export interface UserFieldDef {
