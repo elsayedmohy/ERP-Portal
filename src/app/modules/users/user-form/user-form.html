@@ -65,18 +65,13 @@
 
         @if (isShowroomRole()) {
           <div class="field">
-            <tui-textfield tuiChevron [stringify]="showroomStringify">
-              <label tuiLabel>Showroom</label>
-              <input tuiSelect formControlName="showroomId" />
-
-              <tui-data-list *tuiDropdown>
-                @for (showroom of showrooms(); track showroom.id) {
-                  <button tuiOption type="button" [value]="showroom.id">
-                    {{ showroom.name }}
-                  </button>
-                }
-              </tui-data-list>
-            </tui-textfield>
+            <app-remote-select
+              label="Showroom"
+              [control]="form.controls.showroomId"
+              [search]="searchShowroom"
+              [getById]="getShowroom"
+              [format]="showroomLabel"
+            />
             <small class="muted">Required for showroom users.</small>
             <app-field-error [control]="form.controls.showroomId" />
           </div>

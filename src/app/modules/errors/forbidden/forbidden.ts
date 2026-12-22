@@ -11,7 +11,7 @@ import { UI } from '@shared/ui';
       <app-page-header
         heading="Access denied"
         subtitle="You do not have permission to open this page"
-        [breadcrumbs]="[{ label: 'Home', link: '/dashboard' }, { label: 'Access denied' }]"
+        [breadcrumbs]="[{ label: 'Home', link: '/' }, { label: 'Access denied' }]"
       />
 
       <app-empty-state
@@ -19,7 +19,7 @@ import { UI } from '@shared/ui';
         heading="403 — Forbidden"
         message="Your account does not include the permission required for this screen. Ask an administrator to update your role."
       >
-        <a tuiButton size="s" routerLink="/dashboard">Back to dashboard</a>
+        <a tuiButton size="s" routerLink="/">Back to home</a>
       </app-empty-state>
     </div>
   `,

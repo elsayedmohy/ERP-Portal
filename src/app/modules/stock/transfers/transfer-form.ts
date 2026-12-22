@@ -3,15 +3,17 @@ import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { TuiStringHandler } from '@taiga-ui/cdk';
-import { catchError, map, of } from 'rxjs';
+import { Observable, catchError, map, of } from 'rxjs';
 import { AlertService } from '@core/services/alert.service';
 import { toApiErrorResponse } from '@core/utils/api-error.util';
+import { RemoteSelect } from '@shared/components/remote-select/remote-select';
 import { FieldError } from '@shared/forms/field-error';
 import { applyServerErrors, minItems, requiredText } from '@shared/forms/form-utils';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { PageLoader } from '@shared/components/page-loader/page-loader';
 import { UI } from '@shared/ui';
-import { Product } from '../../products/data/models';
+import { PageQuery, PagedResult } from '../../models';
+import { ProductOption } from '../../products/data/models';
 import { ProductsService } from '../../products/data/products.service';
 import { Warehouse } from '../../warehouses/data/models';
 import { WarehousesService } from '../../warehouses/data/warehouses.service';
@@ -24,7 +26,7 @@ type LineForm = FormGroup<{
 
 @Component({
   selector: 'app-transfer-form',
-  imports: [...UI, PageHeader, PageLoader, FieldError],
+  imports: [...UI, RemoteSelect, PageHeader, PageLoader, FieldError],
   template: `
     <div class="page">
       <app-page-header
@@ -80,15 +82,13 @@ type LineForm = FormGroup<{
           <div formArrayName="lines">
             @for (line of lines.controls; track $index; let i = $index) {
               <div class="line-row" [formGroupName]="i">
-                <tui-textfield tuiChevron [stringify]="productStringify">
-                  <label tuiLabel>Product</label>
-                  <input tuiSelect formControlName="productId" />
-                  <tui-data-list *tuiDropdown>
-                    @for (product of products(); track product.id) {
-                      <button tuiOption type="button" [value]="product.id">{{ product.name }} · {{ product.sku }}</button>
-                    }
-                  </tui-data-list>
-                </tui-textfield>
+                <app-remote-select
+                  label="Product"
+                  [control]="line.controls.productId"
+                  [search]="searchProduct"
+                  [getById]="getProduct"
+                  [format]="productLabel"
+                />
                 <tui-textfield>
                   <label tuiLabel>Quantity</label>
                   <input tuiInputNumber formControlName="quantity" [min]="1" />
@@ -148,13 +148,11 @@ export class TransferForm {
     ),
     { initialValue: [] as Warehouse[] },
   );
-  protected readonly products = toSignal(
-    this.productsService.list({ page: 1, pageSize: 100 }).pipe(
-      map((r) => r.items),
-      catchError(() => of([] as Product[])),
-    ),
-    { initialValue: [] as Product[] },
-  );
+  protected readonly searchProduct = (query: PageQuery): Observable<PagedResult<ProductOption>> =>
+    this.productsService.list(query);
+  protected readonly getProduct = (id: string): Observable<ProductOption> =>
+    this.productsService.getById(id);
+  protected readonly productLabel = (product: ProductOption): string => `${product.name} · ${product.sku}`;
 
   protected readonly form = new FormGroup({
     fromWarehouseId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -187,6 +185,8 @@ export class TransferForm {
   protected submit(): void {
     if (this.saving()) return;
     const value = this.form.getRawValue();
+    // Drop an earlier "must differ" error: changing the source does not re-check this field.
+    this.form.controls.toWarehouseId.updateValueAndValidity();
     if (value.fromWarehouseId === value.toWarehouseId) {
       this.form.controls.toWarehouseId.setErrors({ server: 'Source and destination warehouses must differ.' });
       this.form.controls.toWarehouseId.markAsTouched();
@@ -232,10 +232,5 @@ export class TransferForm {
   protected readonly warehouseStringify: TuiStringHandler<string> = (id) => {
     const warehouse = this.warehouses().find((w) => w.id === id);
     return warehouse ? `${warehouse.code} · ${warehouse.name}` : '';
-  };
-
-  protected readonly productStringify: TuiStringHandler<string> = (id) => {
-    const product = this.products().find((p) => p.id === id);
-    return product ? `${product.name} · ${product.sku}` : '';
   };
 }

@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { DataTable } from '@shared/components/data-table/data-table';
 import { ErrorState } from '@shared/components/error-state/error-state';
@@ -11,7 +10,7 @@ import { StockService } from '../data/stock.service';
 
 @Component({
   selector: 'app-reconciliation',
-  imports: [...UI, DatePipe, PageHeader, DataTable, ErrorState, TableSkeleton],
+  imports: [...UI, PageHeader, DataTable, ErrorState, TableSkeleton],
   template: `
     <div class="page">
       <app-page-header
@@ -29,7 +28,7 @@ import { StockService } from '../data/stock.service';
         <app-error-state [message]="error()!" (retry)="load()" />
       } @else if (report(); as item) {
         <div tuiNotification appearance="info" size="m" class="checked">
-          Checked at {{ item.checkedAt | date: 'medium' }}
+          Checked at {{ item.checkedAt | dateTime }}
         </div>
         <header tuiHeader="h4"><h3 tuiTitle>Balance vs ledger</h3></header>
         <app-data-table

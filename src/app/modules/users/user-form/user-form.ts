@@ -4,9 +4,11 @@ import { PageHeader } from '@shared/components/page-header/page-header';
 import { UI } from '@shared/ui';
 import { requiredText, strongPassword } from '@shared/forms/form-utils';
 import { entityForm } from '@shared/forms/entity-form';
+import { PageQuery } from '../../models';
 import { UsersService } from '../data/users.service';
 import { Router } from '@angular/router';
 import { AlertService } from '@core/services/alert.service';
+import { RemoteSelect } from '@shared/components/remote-select/remote-select';
 import { FieldError } from '@shared/forms/field-error';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import { PageLoader } from '@shared/components/page-loader/page-loader';
@@ -21,7 +23,7 @@ import { Showroom } from '../../showrooms/data/models';
 
 @Component({
   selector: 'app-user-form',
-  imports: [...UI, PageHeader, FieldError, ErrorState, PageLoader],
+  imports: [...UI, RemoteSelect, PageHeader, FieldError, ErrorState, PageLoader],
   templateUrl: 'user-form.html',
 })
 export class UserForm {
@@ -40,13 +42,9 @@ export class UserForm {
     { initialValue: [] },
   );
 
-  protected readonly showrooms = toSignal(
-    this.showroomService.list({ page: 1, pageSize: 100 }).pipe(
-      map((r) => r.items),
-      catchError(() => of([] as Showroom[])),
-    ),
-    { initialValue: [] as Showroom[] },
-  );
+  protected readonly searchShowroom = (query: PageQuery) => this.showroomService.list(query);
+  protected readonly getShowroom = (id: string) => this.showroomService.getById(id);
+  protected readonly showroomLabel = (showroom: Showroom): string => showroom.name;
 
   protected readonly form = new FormGroup({
     firstName: requiredText(100),
@@ -125,9 +123,6 @@ export class UserForm {
 
   protected readonly stringify: TuiStringHandler<string> = (id) =>
     this.roles().find((item) => item.id === id)?.name ?? '';
-
-  protected readonly showroomStringify: TuiStringHandler<string> = (id) =>
-    this.showrooms().find((item) => item.id === id)?.name ?? '';
 
   constructor() {
     effect(() => {

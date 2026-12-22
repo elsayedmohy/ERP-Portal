@@ -1,5 +1,5 @@
 import { InjectionToken } from '@angular/core';
-import { environment } from '../../../environment/environment.development';
+import { environment } from '../../../environment/environment';
 
 export interface AppConfig {
   readonly apiBaseUrl: string;

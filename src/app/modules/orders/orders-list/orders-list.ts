@@ -1,13 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormControl } from '@angular/forms';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { TuiStringHandler } from '@taiga-ui/cdk';
-import { catchError, map, of } from 'rxjs';
 import { DataTable } from '@shared/components/data-table/data-table';
 import { EmptyState } from '@shared/components/empty-state/empty-state';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import { FilterBar } from '@shared/components/filter-bar/filter-bar';
 import { PageHeader } from '@shared/components/page-header/page-header';
+import { RemoteSelect } from '@shared/components/remote-select/remote-select';
 import { HasPermissionDirective } from '@shared/directives/has-permission.directive';
 import { listState } from '@shared/data/list-state';
 import {
@@ -19,7 +18,7 @@ import {
 } from '@shared/data/labels';
 import { TableSkeleton } from '@shared/ui/skeleton/table-skeleton';
 import { UI } from '@shared/ui';
-import { Column } from '../../models';
+import { Column, PageQuery } from '../../models';
 import { Showroom } from '../../showrooms/data/models';
 import { ShowroomsService } from '../../showrooms/data/showrooms.service';
 import { Order, OrderQuery } from '../data/models';
@@ -36,6 +35,7 @@ import { OrdersService } from '../data/orders.service';
     ErrorState,
     TableSkeleton,
     HasPermissionDirective,
+    RemoteSelect,
   ],
   template: `
     <div class="page">
@@ -71,15 +71,14 @@ import { OrdersService } from '../data/orders.service';
           </tui-data-list>
         </tui-textfield>
 
-        <tui-textfield tuiChevron tuiTextfieldSize="m" [stringify]="showroomStringify">
-          <input tuiSelect placeholder="All showrooms" [formControl]="showroomControl" />
-          <tui-data-list *tuiDropdown>
-            <button tuiOption type="button" [value]="null">All showrooms</button>
-            @for (showroom of showrooms(); track showroom.id) {
-              <button tuiOption type="button" [value]="showroom.id">{{ showroom.name }}</button>
-            }
-          </tui-data-list>
-        </tui-textfield>
+        <app-remote-select
+          *hasPermission="'showrooms.read'"
+          placeholder="All showrooms"
+          [control]="showroomControl"
+          [search]="searchShowroom"
+          [getById]="getShowroom"
+          [format]="showroomLabel"
+        />
 
         <tui-textfield tuiTextfieldSize="m">
           <label tuiLabel>From</label>
@@ -144,13 +143,9 @@ export class OrdersList {
   protected readonly query = signal<OrderQuery>({ page: 1, pageSize: 20 });
   protected readonly orders = listState(this.query, (q) => this.service.list(q));
   protected readonly statuses = ORDER_STATUSES;
-  protected readonly showrooms = toSignal(
-    this.showroomService.list({ page: 1, pageSize: 100 }).pipe(
-      map((result) => result.items),
-      catchError(() => of([] as Showroom[])),
-    ),
-    { initialValue: [] as Showroom[] },
-  );
+  protected readonly searchShowroom = (query: PageQuery) => this.showroomService.list(query);
+  protected readonly getShowroom = (id: string) => this.showroomService.getById(id);
+  protected readonly showroomLabel = (showroom: Showroom): string => showroom.name;
   protected readonly statusControl = new FormControl<OrderStatus | null>(null);
   protected readonly showroomControl = new FormControl<string | null>(null);
   protected readonly fromControl = new FormControl('');
@@ -199,7 +194,4 @@ export class OrdersList {
 
   protected readonly statusStringify: TuiStringHandler<OrderStatus | null> = (status) =>
     status ? ORDER_STATUS_LABELS[status] : 'All statuses';
-
-  protected readonly showroomStringify: TuiStringHandler<string | null> = (id) =>
-    this.showrooms().find((showroom) => showroom.id === id)?.name ?? 'All showrooms';
 }

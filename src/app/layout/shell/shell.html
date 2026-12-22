@@ -75,7 +75,9 @@
 
 <div class="body">
   <aside [tuiNavigationAside]="expanded()" [attr.tuiTheme]="theme()">
-    <a tuiAsideItem iconStart="@tui.layout-dashboard" routerLink="/dashboard">Dashboard</a>
+    @if (canViewDashboard()) {
+      <a tuiAsideItem iconStart="@tui.layout-dashboard" routerLink="/dashboard">Dashboard</a>
+    }
 
     @for (group of nav(); track group.label) {
       <tui-aside-group [open]="true">

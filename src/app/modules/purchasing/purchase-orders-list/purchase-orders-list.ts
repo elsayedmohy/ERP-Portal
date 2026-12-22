@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TuiStringHandler } from '@taiga-ui/cdk';
@@ -6,8 +6,10 @@ import { catchError, map, of } from 'rxjs';
 import { DataTable } from '@shared/components/data-table/data-table';
 import { EmptyState } from '@shared/components/empty-state/empty-state';
 import { ErrorState } from '@shared/components/error-state/error-state';
+import { RemoteSelect } from '@shared/components/remote-select/remote-select';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { HasPermissionDirective } from '@shared/directives/has-permission.directive';
+import { lookup } from '@shared/data/lookup';
 import { listState } from '@shared/data/list-state';
 import {
   PURCHASE_ORDER_STATUSES,
@@ -16,7 +18,7 @@ import {
 } from '@shared/data/labels';
 import { TableSkeleton } from '@shared/ui/skeleton/table-skeleton';
 import { UI } from '@shared/ui';
-import { Column } from '../../models';
+import { Column, PageQuery } from '../../models';
 import { Supplier } from '../../suppliers/data/models';
 import { SuppliersService } from '../../suppliers/data/suppliers.service';
 import { Warehouse } from '../../warehouses/data/models';
@@ -34,6 +36,7 @@ import { PurchaseOrdersService } from '../data/purchase-orders.service';
     ErrorState,
     TableSkeleton,
     HasPermissionDirective,
+    RemoteSelect,
   ],
   template: `
     <div class="page">
@@ -53,15 +56,13 @@ import { PurchaseOrdersService } from '../data/purchase-orders.service';
       </app-page-header>
 
       <div class="filters">
-        <tui-textfield tuiChevron tuiTextfieldSize="m" [stringify]="supplierStringify">
-          <input tuiSelect placeholder="All suppliers" [formControl]="supplierControl" />
-          <tui-data-list *tuiDropdown>
-            <button tuiOption type="button" [value]="null">All suppliers</button>
-            @for (supplier of suppliers(); track supplier.id) {
-              <button tuiOption type="button" [value]="supplier.id">{{ supplier.name }}</button>
-            }
-          </tui-data-list>
-        </tui-textfield>
+        <app-remote-select
+          placeholder="All suppliers"
+          [control]="supplierControl"
+          [search]="searchSupplier"
+          [getById]="getSupplier"
+          [format]="supplierLabel"
+        />
         <tui-textfield tuiChevron tuiTextfieldSize="m" [stringify]="statusStringify">
           <input tuiSelect placeholder="All statuses" [formControl]="statusControl" />
           <tui-data-list *tuiDropdown>
@@ -118,18 +119,6 @@ import { PurchaseOrdersService } from '../data/purchase-orders.service';
       }
     </div>
   `,
-  styles: `
-    .filters {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      align-items: center;
-      margin-bottom: 1rem;
-    }
-    .filters > * {
-      flex: 0 1 14rem;
-    }
-  `,
 })
 export class PurchaseOrdersList {
   private readonly service = inject(PurchaseOrdersService);
@@ -138,13 +127,13 @@ export class PurchaseOrdersList {
 
   protected readonly query = signal<PurchaseOrderQuery>({ page: 1, pageSize: 20 });
   protected readonly orders = listState(this.query, (q) => this.service.list(q));
-  protected readonly suppliers = toSignal(
-    this.suppliersService.list({ page: 1, pageSize: 100 }).pipe(
-      map((r) => r.items),
-      catchError(() => of([] as Supplier[])),
-    ),
-    { initialValue: [] as Supplier[] },
+  private readonly suppliers = lookup(
+    computed(() => this.orders.data()?.items.map((order) => order.supplierId) ?? []),
+    (id) => this.suppliersService.getById(id),
   );
+  protected readonly searchSupplier = (query: PageQuery) => this.suppliersService.list(query);
+  protected readonly getSupplier = (id: string) => this.suppliersService.getById(id);
+  protected readonly supplierLabel = (supplier: Supplier): string => supplier.name;
   protected readonly warehouses = toSignal(
     this.warehousesService.list({ page: 1, pageSize: 100 }).pipe(
       map((r) => r.items),
@@ -192,16 +181,13 @@ export class PurchaseOrdersList {
   }
 
   protected supplierName(id: string): string {
-    return this.suppliers().find((s) => s.id === id)?.name ?? id;
+    return this.suppliers().get(id)?.name ?? id;
   }
 
   protected warehouseLabel(id: string): string {
     const warehouse = this.warehouses().find((w) => w.id === id);
     return warehouse ? `${warehouse.code} · ${warehouse.name}` : id;
   }
-
-  protected readonly supplierStringify: TuiStringHandler<string | null> = (id) =>
-    this.supplierName(id ?? '');
 
   protected readonly statusStringify: TuiStringHandler<PurchaseOrderStatus | null> = (status) =>
     status ? PURCHASE_ORDER_STATUS_LABELS[status] : 'All statuses';

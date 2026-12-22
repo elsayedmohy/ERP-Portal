@@ -33,15 +33,13 @@
 
       <div class="grid-2">
         <div class="field">
-          <tui-textfield tuiChevron [stringify]="showroomStringify">
-            <label tuiLabel>Showroom</label>
-            <input tuiSelect formControlName="showroomId" />
-            <tui-data-list *tuiDropdown>
-              @for (showroom of showrooms(); track showroom.id) {
-                <button tuiOption type="button" [value]="showroom.id">{{ showroom.name }}</button>
-              }
-            </tui-data-list>
-          </tui-textfield>
+          <app-remote-select
+            label="Showroom"
+            [control]="form.controls.showroomId"
+            [search]="searchShowroom"
+            [getById]="getShowroom"
+            [format]="showroomLabel"
+          />
           <app-field-error [control]="form.controls.showroomId" />
         </div>
 
@@ -133,10 +131,10 @@
                     <code>{{ line.sku }}</code>
                   </td>
                   <td tuiTd class="num">{{ line.quantity }}</td>
-                  <td tuiTd class="num">{{ line.unitPrice | number: '1.2-2' }}</td>
-                  <td tuiTd class="num">{{ line.discount | number: '1.2-2' }}</td>
+                  <td tuiTd class="num">{{ line.unitPrice | money }}</td>
+                  <td tuiTd class="num">{{ line.discount | money }}</td>
                   <td tuiTd class="num">
-                    {{ line.quantity * line.unitPrice - line.discount | number: '1.2-2' }}
+                    {{ line.quantity * line.unitPrice - line.discount | money }}
                   </td>
                 </tr>
               }
@@ -144,7 +142,7 @@
           </table>
           <div class="total">
             <span class="muted">Total</span>
-            <strong>{{ order.totalAmount | number: '1.2-2' }}</strong>
+            <strong>{{ order.totalAmount | money }}</strong>
           </div>
           <div tuiNotification appearance="info" size="s">
             Line items cannot be changed after the order is created.
@@ -170,17 +168,14 @@
         @for (line of lines.controls; track line; let i = $index) {
           <div class="line-row" [formGroup]="line">
             <div class="field">
-              <tui-textfield tuiChevron [stringify]="productStringify">
-                <label tuiLabel>Product</label>
-                <input tuiSelect formControlName="productId" />
-                <tui-data-list *tuiDropdown>
-                  @for (product of products(); track product.id) {
-                    <button tuiOption type="button" [value]="product.id">
-                      {{ product.name }} · {{ product.sku }}
-                    </button>
-                  }
-                </tui-data-list>
-              </tui-textfield>
+              <app-remote-select
+                label="Product"
+                (picked)="onProduct($event)"
+                [control]="line.controls.productId"
+                [search]="searchProduct"
+                [getById]="getProduct"
+                [format]="productLabel"
+              />
               <app-field-error [control]="line.controls.productId" />
               @if (shortageFor(line.controls.productId.value); as shortage) {
                 <span class="shortage">
@@ -199,7 +194,7 @@
 
             <div class="readout">
               <span>Unit price</span>
-              <strong>{{ unitPrice(line.controls.productId.value) | number: '1.2-2' }}</strong>
+              <strong>{{ unitPrice(line.controls.productId.value) | money }}</strong>
             </div>
 
             <div class="field">
@@ -212,7 +207,7 @@
 
             <div class="readout">
               <span>Line total</span>
-              <strong>{{ lineTotal(line) | number: '1.2-2' }}</strong>
+              <strong>{{ lineTotal(line) | money }}</strong>
             </div>
 
             <button
@@ -242,7 +237,7 @@
 
         <div class="total">
           <span class="muted">Total</span>
-          <strong>{{ total() | number: '1.2-2' }}</strong>
+          <strong>{{ total() | money }}</strong>
         </div>
       }
 

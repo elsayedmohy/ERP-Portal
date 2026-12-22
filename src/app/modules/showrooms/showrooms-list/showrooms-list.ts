@@ -1,10 +1,10 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { TuiStringHandler } from '@taiga-ui/cdk';
 import { TuiDialogService } from '@taiga-ui/core';
 import { TUI_CONFIRM } from '@taiga-ui/kit';
 import { filter, switchMap } from 'rxjs';
-import { DataTable } from '@shared/components/data-table/data-table';
+import { DataTable, RowAction } from '@shared/components/data-table/data-table';
 import { EmptyState } from '@shared/components/empty-state/empty-state';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import { FilterBar } from '@shared/components/filter-bar/filter-bar';
@@ -13,6 +13,7 @@ import { HasPermissionDirective } from '@shared/directives/has-permission.direct
 import { listState } from '@shared/data/list-state';
 import { TableSkeleton } from '@shared/ui/skeleton/table-skeleton';
 import { UI } from '@shared/ui';
+import { PermissionService } from '@core/auth/permission.service';
 import { AlertService } from '@core/services/alert.service';
 import { toApiErrorResponse } from '@core/utils/api-error.util';
 import { ShowroomsService } from '../data/showrooms.service';
@@ -47,6 +48,11 @@ export class ShowroomsList {
   private readonly service = inject(ShowroomsService);
   private readonly dialogs = inject(TuiDialogService);
   private readonly alert = inject(AlertService);
+  private readonly permissions = inject(PermissionService);
+
+  protected readonly rowActions = computed<RowAction[]>(() =>
+    this.permissions.has('showrooms.write') ? ['view', 'edit', 'delete'] : ['view'],
+  );
 
   protected readonly query = signal<ShowroomQuery>({
     page: 1,

@@ -1,7 +1,7 @@
 import { Signal, computed, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormGroup } from '@angular/forms';
-import { EMPTY, Observable, catchError, filter, finalize, switchMap, tap } from 'rxjs';
+import { EMPTY, Observable, catchError, finalize, switchMap, tap } from 'rxjs';
 import { toApiErrorResponse } from '@core/utils/api-error.util';
 import { applyServerErrors, trimStrings } from './form-utils';
 
@@ -25,6 +25,8 @@ export interface EntityFormState {
   saving: Signal<boolean>;
   formError: Signal<string | null>;
   submit(): void;
+  /** Empties the form and its errors, for a dialog that closed. */
+  reset(): void;
 }
 
 export function entityForm<F extends FormGroup, TEntity, TSaved = TEntity, TPayload = RawValue<F>>(
@@ -37,19 +39,21 @@ export function entityForm<F extends FormGroup, TEntity, TSaved = TEntity, TPayl
 
   toObservable(cfg.id)
     .pipe(
-      filter((id): id is string => !!id),
-      tap(() => {
-        loading.set(true);
+      tap((id) => {
+        loading.set(!!id);
         loadError.set(null);
       }),
+      // No id cancels a load still running, so it cannot fill a form opened for a new record.
       switchMap((id) =>
-        cfg.load(id).pipe(
-          catchError((err) => {
-            loadError.set(toApiErrorResponse(err).message);
-            loading.set(false);
-            return EMPTY;
-          }),
-        ),
+        id
+          ? cfg.load(id).pipe(
+              catchError((err) => {
+                loadError.set(toApiErrorResponse(err).message);
+                loading.set(false);
+                return EMPTY;
+              }),
+            )
+          : EMPTY,
       ),
       takeUntilDestroyed(),
     )
@@ -89,5 +93,10 @@ export function entityForm<F extends FormGroup, TEntity, TSaved = TEntity, TPayl
     saving: saving.asReadonly(),
     formError: formError.asReadonly(),
     submit,
+    reset: () => {
+      cfg.form.reset();
+      formError.set(null);
+      loadError.set(null);
+    },
   };
 }

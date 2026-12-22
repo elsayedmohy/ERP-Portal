@@ -22,7 +22,7 @@ interface NavGroup {
   items: NavItem[];
 }
 
-const NAV: readonly NavGroup[] = [
+export const NAV: readonly NavGroup[] = [
   {
     label: 'Sales',
     icon: '@tui.shopping-cart',
@@ -94,7 +94,7 @@ const NAV: readonly NavGroup[] = [
         label: 'Awaiting shipments',
         icon: '@tui.package-check',
         link: '/shipping/awaiting',
-        permission: P.shipmentsRead,
+        permission: P.shipmentsBook,
       },
     ],
   },
@@ -175,6 +175,8 @@ export class Shell {
 
     return initials || user.email.charAt(0).toUpperCase();
   });
+
+  protected readonly canViewDashboard = computed(() => this.permissions.has(P.dashboardRead));
 
   protected readonly nav = computed(() =>
     NAV.map((group) => ({

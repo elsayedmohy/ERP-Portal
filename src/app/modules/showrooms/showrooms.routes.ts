@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { permissionGuard } from '@core/guards/permission.guard';
+import { PERMISSION as P } from '@core/auth/permissions';
 
 export default [
   {
@@ -8,6 +10,7 @@ export default [
   },
   {
     path: 'new',
+    canActivate: [permissionGuard(P.showroomsWrite)],
     loadComponent: () =>
       import('./showroom-form/showroom-form').then((m) => m.ShowroomForm),
   },
@@ -18,6 +21,7 @@ export default [
   },
   {
     path: ':id/edit',
+    canActivate: [permissionGuard(P.showroomsWrite)],
     loadComponent: () =>
       import('./showroom-form/showroom-form').then((m) => m.ShowroomForm),
   },

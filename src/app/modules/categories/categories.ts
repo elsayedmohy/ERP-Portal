@@ -13,6 +13,7 @@ import { ErrorState } from '@shared/components/error-state/error-state';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { HasPermissionDirective } from '@shared/directives/has-permission.directive';
 import { entityForm } from '@shared/forms/entity-form';
+import { FieldError } from '@shared/forms/field-error';
 import { requiredText } from '@shared/forms/form-utils';
 import { listState } from '@shared/data/list-state';
 import { TableSkeleton } from '@shared/ui/skeleton/table-skeleton';
@@ -24,7 +25,7 @@ import { CategoryRequest } from './data/models';
 @Component({
   selector: 'app-categories',
   imports: [
-    ...UI,
+    ...UI, FieldError,
     PageHeader,
     DataTable,
     EmptyState,
@@ -91,16 +92,17 @@ import { CategoryRequest } from './data/models';
       <ng-template
         let-observer
         [tuiDialogOptions]="{ size: 's', label: state.isEdit() ? 'Edit category' : 'New category' }"
-        [(tuiDialog)]="dialogOpen"
+        [tuiDialog]="dialogOpen()" (tuiDialogChange)="setDialog($event)"
       >
         <form tuiForm="m" [formGroup]="form" (ngSubmit)="state.submit()">
-          @if (state.formError()) {
-            <div tuiNotification appearance="negative" size="s">{{ state.formError() }}</div>
+          @if (state.formError() ?? state.loadError()) {
+            <div tuiNotification appearance="negative" size="s">{{ state.formError() ?? state.loadError() }}</div>
           }
           <tui-textfield>
             <label tuiLabel>Name</label>
             <input formControlName="name" tuiInput placeholder="Accessories" maxlength="100" />
           </tui-textfield>
+          <app-field-error [control]="form.controls.name" />
           <footer>
             <button
               tuiButton
@@ -111,7 +113,7 @@ import { CategoryRequest } from './data/models';
             >
               Cancel
             </button>
-            <button tuiButton size="m" type="submit" [disabled]="state.saving()">
+            <button tuiButton size="m" type="submit" [disabled]="state.saving() || state.loading()">
               {{ state.saving() ? 'Saving…' : state.isEdit() ? 'Update' : 'Save' }}
             </button>
           </footer>
@@ -149,16 +151,19 @@ export class Categories {
     onSaved: (_, { created }) => {
       this.alert.success(created ? 'Category created.' : 'Category updated.');
       this.categories.reload();
-      this.dialogOpen.set(false);
-      this.id.set(undefined);
-      this.form.reset({ name: '' });
+      this.setDialog(false);
     },
   });
 
   protected openNew(): void {
-    this.id.set(undefined);
-    this.form.reset({ name: '' });
     this.dialogOpen.set(true);
+  }
+
+  protected setDialog(open: boolean): void {
+    this.dialogOpen.set(open);
+    if (open) return;
+    this.id.set(undefined);
+    this.state.reset();
   }
 
   protected edit(id: string): void {

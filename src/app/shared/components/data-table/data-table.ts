@@ -3,6 +3,7 @@ import { Component, input, output, signal } from '@angular/core';
 import { UI } from '../../ui';
 import { EmptyState } from '../empty-state/empty-state';
 import { StatusBadge } from '../status-badge/status-badge';
+import { formatDate } from '../../utils/format';
 import { Column } from '../../../modules/models';
 
 
@@ -19,6 +20,8 @@ export interface CustomAction {
   id: string;
   icon: string;
   label: string;
+  /** Leave out to show the action on every row. */
+  visible?: (row: any) => boolean;
 }
 
 @Component({
@@ -37,6 +40,7 @@ export class DataTable {
   readonly selectable = input(false);
   readonly deleteMessage = input('This record will be permanently removed.');
 
+  protected readonly date = formatDate;
   protected readonly size = signal(10);
   readonly deleteRow = output<string>();
   readonly editRow = output<string>();
