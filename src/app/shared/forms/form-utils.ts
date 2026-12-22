@@ -85,10 +85,32 @@ export function applyServerErrors(form: FormGroup, err: unknown): string | null 
   return unmapped.length ? unmapped.join(' ') : null;
 }
 
+/** Finds `dueDate`, or a field of a line such as `lines[0].netAmount`, ignoring case. */
 function findControl(form: FormGroup, field: string): AbstractControl | null {
-  const name = field.replace(/^\$\./, '').toLowerCase();
-  const key = Object.keys(form.controls).find((k) => k.toLowerCase() === name);
-  return key ? form.controls[key] : null;
+  let control: AbstractControl | undefined = form;
+  for (const name of field.replace(/^\$\./, '').split(/[.[\]]+/).filter(Boolean)) {
+    if (control instanceof FormArray) {
+      control = control.controls[Number(name)];
+    } else if (control instanceof FormGroup) {
+      const { controls }: FormGroup = control;
+      const key = Object.keys(controls).find((k) => k.toLowerCase() === name.toLowerCase());
+      control = key ? controls[key] : undefined;
+    } else {
+      return null;
+    }
+  }
+  return control ?? null;
+}
+
+/**
+ * Call before checking validity on submit. A server error stays on its field until that field changes,
+ * but the fix may be in another one, and the error would then block the form for good.
+ */
+export function clearServerErrors(control: AbstractControl): void {
+  if (control instanceof FormGroup || control instanceof FormArray) {
+    Object.values(control.controls).forEach(clearServerErrors);
+  }
+  if (control.hasError('server')) control.updateValueAndValidity();
 }
 
 

@@ -14,7 +14,7 @@ plus a few small backend items (section 7).
 | --- | --- | --- |
 | 0. Foundation to checkout | Old sprints 0–6 on the real API | Merged |
 | 1. Bug fixes | Fix what the investigation found in sprints 0–6 | Merged in both projects |
-| 2. Invoicing | Invoices, payments, credit notes, PDF, pay online | 2a built, not merged; 2b next |
+| 2. Invoicing | Invoices, payments, credit notes, PDF, pay online | 2a merged; 2b to 2d built, not merged |
 | 3. Payments review and exports | Failed refunds, webhook events, Excel export | |
 | 4. Dashboard and cleanup | Real dashboard, no fake data anywhere | |
 | 5. Release | Portal deployed, CI, checks for every role | |
@@ -84,7 +84,7 @@ permissions, users with a custom role see an empty menu.
 - [x] Guards, transfer actions, dialogs, dates, money and wording fixes
 - [x] The new-order form no longer resets when a product is picked
 - [x] Merge both PRs
-- [ ] Click through a failed checkout, and the hidden checkout and booking buttons (not checked in the browser yet)
+- [x] Click through a failed checkout, and the hidden checkout and booking buttons
 
 ## 4. Phase 2: invoicing
 
@@ -105,25 +105,32 @@ permissions, users with a custom role see an empty menu.
 
 ### 2b. Drafts and issuing (FIN-03 to FIN-06)
 
-- [ ] New form, routes and "New invoice" button: create, edit and delete drafts; issue with a confirmation.
-- [ ] "Create invoice" on shipped and delivered orders that have none.
-- [ ] Hide edit, delete and issue on invoices that came from an order: the API refuses them.
+- [x] New form, routes and "New invoice" button: create, edit and delete drafts; issue with a confirmation.
+- [x] "Create invoice" on shipped and delivered orders that have none.
+- [x] Hide edit, delete and issue on invoices that came from an order: the API refuses them.
 
 ### 2c. Settling (FIN-07, FIN-08)
 
-- [ ] Record payment: Cash or CreditCard only, at most the balance, dated from the invoice date to today.
-- [ ] Credit note: reason and a net amount per line. The API does not return how much of each line is
+- [x] Record payment: Cash or CreditCard only, at most the balance, dated from the invoice date to today.
+- [x] Credit note: reason and a net amount per line. The API does not return how much of each line is
       left to credit, so show its error on the line (`lines[0].netAmount`: "Only 120.00 of this line can
-      still be credited"). `applyServerErrors` only finds top-level fields today; extend it to line fields.
+      still be credited"). `applyServerErrors` now finds line fields in every form.
 
 ### 2d. Pay online and the showroom user (FIN-10)
 
-- [ ] "Pay online" for `invoices.pay-online`: open the payment page, then poll the invoice until it is paid.
-- [ ] Public `/payment-result` page, outside the login guard: "Payment submitted, go back to your order or
+- [x] "Pay online" for `invoices.pay-online`: open the payment page, then poll the invoice until it is paid.
+- [x] Public `/payment-result` page, outside the login guard: "Payment submitted, go back to your order or
       invoice". The return from Paymob opens without a session, and is **not** proof of payment. Set it
-      as `Payments:Paymob:RedirectionUrl`.
-- [ ] Order detail for a showroom user: no link to the showroom page (they get a 403) and no
+      as `Payments:Paymob:RedirectionUrl` in each environment (phase 5a).
+- [x] Order detail for a showroom user: no link to the showroom page (they get a 403) and no
       "Book a shipment" notice, which is not theirs to act on.
+
+### Found and fixed on the way
+
+- [x] An order paid at checkout cannot be cancelled until its invoice is fully credited (backend and portal).
+      A payment and a cancellation at the same moment can no longer leave a cancelled order with a paid invoice.
+- [x] Field error messages never appeared in any form, only the red border. `FieldError` now follows the form.
+- [x] A server error on one field blocked the form after the fix was made in another field.
 
 **Finished when:** a draft with two lines is issued, partly paid, credited and downloaded as PDF with
 balances matching the API at every step; and a paid checkout order shows an invoice equal to the
@@ -187,7 +194,8 @@ dashboard matches the API.
       `/health` go to the API. Today nginx sends everything to the API.
 - [ ] Do not cache `index.html`; cache the hashed files for a long time.
 - [ ] Add security headers for the portal pages, with a content policy that allows its own scripts and styles.
-- [ ] Pass the Paymob and WhatsApp settings in `compose.prod.yaml`. It passes none, so online payment is off
+- [ ] Pass the Paymob and WhatsApp settings in `compose.prod.yaml`, with `RedirectionUrl` set to
+      `https://<host>/payment-result`. It passes none, so online payment is off
       in production. `Payments:Paymob:ApiKey` is required too, but missing from the README table.
 - [ ] Update `smoke.sh`: `/swagger/...` will return the portal page with status 200, which the script reports
       as "swagger is exposed". Check the content instead, and check that `/` serves the portal.
@@ -211,7 +219,6 @@ the smoke script and the role list pass.
 | Item | Needed by |
 | --- | --- |
 | `GET /shipments/awaiting` returns only the 200 oldest orders, so new ones can be missing. Add paging. | Phase 5 |
-| Cancelling an order that was paid online leaves its invoice issued and starts no refund (decision 1). | Phase 2 |
 | Optional: return the amount left to credit per invoice line. | 2c works without it |
 | Optional: return the showroom name in the invoice list. The portal now asks for each showroom separately. | 2a works without it |
 | Optional: list a user's past exports. | 3b works without it |
@@ -220,7 +227,7 @@ the smoke script and the role list pass.
 
 | # | Question | Recommendation | Decide before |
 | --- | --- | --- | --- |
-| 1 | What happens when a paid order is cancelled? | Refuse it until a credit note covers the invoice | Phase 2c |
+| 1 | What happens when a paid order is cancelled? | **Decided 2026-12-22: refused** (409 `order_paid`) until credit notes cover its whole invoice | Decided |
 | 2 | Should a page refresh keep the user signed in? | Keep today's behaviour for release. Changing it safely means moving the refresh token to an HttpOnly cookie in the backend | Phase 5 |
 | 3 | Is the portal English only, or also Arabic? | **Decided 2026-12-22: English only.** No translation or right-to-left work in any phase | Decided |
 | 4 | Are reports or a WhatsApp message log needed? | Not for this release: neither has an endpoint | Phase 4 |

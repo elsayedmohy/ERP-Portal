@@ -30,6 +30,13 @@ const invoice: InvoiceDetails = {
 };
 
 describe('InvoiceDetail', () => {
+  /** What the API answers from now on, on top of the rendered invoice. */
+  let later: Partial<InvoiceDetails> = {};
+  let refresh = (): void => undefined;
+
+  beforeEach(() => (later = {}));
+  afterEach(() => vi.useRealTimers());
+
   const render = (changes: Partial<InvoiceDetails>, permissions: string[] = []): HTMLElement => {
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
@@ -42,7 +49,13 @@ describe('InvoiceDetail', () => {
     TestBed.configureTestingModule({
       providers: [
         ...appConfig.providers,
-        { provide: InvoiceService, useValue: { getById: () => of({ ...invoice, ...changes }) } },
+        {
+          provide: InvoiceService,
+          useValue: {
+            getById: () => of({ ...invoice, ...changes, ...later }),
+            startOnlinePayment: () => of({ checkoutUrl: 'https://pay.test/1', amount: 840 }),
+          },
+        },
       ],
     });
     TestBed.inject(TokenService).setUser({
@@ -57,6 +70,7 @@ describe('InvoiceDetail', () => {
     const fixture = TestBed.createComponent(InvoiceDetail);
     fixture.componentRef.setInput('id', 'i1');
     fixture.detectChanges();
+    refresh = () => fixture.detectChanges();
     return fixture.nativeElement;
   };
   const totals = (page: HTMLElement): string => page.querySelector('.totals')?.textContent ?? '';
@@ -94,5 +108,48 @@ describe('InvoiceDetail', () => {
       '/showrooms/s1',
       '/orders/order-123456',
     ]);
+  });
+
+  const actions = (page: HTMLElement): string[] =>
+    [...page.querySelectorAll('app-page-header button, app-page-header a')]
+      .map((action) => action.textContent?.trim() ?? '')
+      .filter((label) =>
+        ['Edit', 'Delete', 'Issue', 'Credit note', 'Record payment', 'Pay online'].includes(label),
+      );
+  const accountant = ['invoices.write', 'invoices.pay'];
+
+  it.each([
+    ['a draft', { status: 'Draft' as const, orderId: null }, ['Edit', 'Delete', 'Issue']],
+    ['a draft from an order', { status: 'Draft' as const }, []],
+    ['an unpaid invoice', {}, ['Credit note', 'Record payment']],
+    ['a paid invoice', { balance: 0, amountPaid: 1140 }, ['Credit note']],
+    ['a fully credited invoice', { balance: 0, creditedAmount: 1140 }, []],
+  ])('offers an accountant the right actions on %s', (_, changes, expected) => {
+    expect(actions(render(changes, accountant))).toEqual(expected);
+  });
+
+  it('offers a showroom user only online payment', () => {
+    expect(actions(render({}, ['invoices.read', 'invoices.pay-online']))).toEqual(['Pay online']);
+  });
+
+  it('waits for the invoice itself to say that the online payment arrived', () => {
+    const page = render({}, ['invoices.pay-online']);
+    vi.useFakeTimers();
+    [...page.querySelectorAll('button')]
+      .find((button) => button.textContent?.trim() === 'Pay online')!
+      .click();
+    refresh();
+    const paymentLink = () => page.querySelector('a[href="https://pay.test/1"]');
+    expect(paymentLink()).not.toBeNull();
+
+    vi.advanceTimersByTime(10_000);
+    refresh();
+    expect(paymentLink()).not.toBeNull();
+
+    later = { amountPaid: 1140, balance: 0, paymentStatus: 'Paid' };
+    vi.advanceTimersByTime(5_000);
+    refresh();
+    expect(paymentLink()).toBeNull();
+    expect(totals(page)).toMatch(/Balance\s*EGP\s0\.00/);
   });
 });

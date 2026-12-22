@@ -18,6 +18,18 @@ export const routes: Routes = [
     ],
   },
   {
+    // Public: the customer comes back from the payment page without a session.
+    path: 'payment-result',
+    component: AuthLayout,
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./modules/payments/payment-result/payment-result').then((m) => m.PaymentResult),
+      },
+    ],
+  },
+  {
     path: '',
     component: Shell,
     canActivate: [authGuard],

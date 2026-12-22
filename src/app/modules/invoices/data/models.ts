@@ -9,6 +9,43 @@ export interface InvoiceQuery extends PageQuery {
   to?: string | null;
 }
 
+export interface InvoiceRequest {
+  showroomId: string;
+  invoiceDate: string | null;
+  /** Null on a new invoice: the API adds the default number of days. */
+  dueDate: string | null;
+  lines: InvoiceLineRequest[];
+}
+
+export interface InvoiceLineRequest {
+  productId: string | null;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  discount: number;
+  /** Null uses the company's default rate. */
+  taxRate: number | null;
+}
+
+export interface RecordPaymentRequest {
+  amount: number;
+  method: PaymentMethod;
+  paymentDate: string;
+  reference: string | null;
+}
+
+export interface CreditNoteRequest {
+  reason: string;
+  lines: { invoiceLineId: string; netAmount: number }[];
+}
+
+export interface OnlinePayment {
+  attemptId: string;
+  checkoutUrl: string;
+  amount: number;
+  currency: string;
+}
+
 export interface Invoice {
   id: string;
   orderId: string | null;

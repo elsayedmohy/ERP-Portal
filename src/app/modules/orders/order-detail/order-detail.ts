@@ -102,11 +102,15 @@ export class OrderDetail implements OnDestroy {
   protected readonly checking = signal(false);
   protected readonly checkoutNow = signal(Date.now());
   protected readonly statuses = ORDER_STATUSES.filter((status) => status !== 'Cancelled');
+  protected readonly canReadShowrooms = this.permissions.has(PERMISSION.showroomsRead);
+  protected readonly canReadWarehouses = this.permissions.has(PERMISSION.warehousesRead);
   protected readonly warehouses = toSignal(
-    this.warehousesService.list({ page: 1, pageSize: 100 }).pipe(
-      map((r) => r.items),
-      catchError(() => of([] as Warehouse[])),
-    ),
+    this.canReadWarehouses
+      ? this.warehousesService.list({ page: 1, pageSize: 100 }).pipe(
+          map((r) => r.items),
+          catchError(() => of([] as Warehouse[])),
+        )
+      : of([] as Warehouse[]),
     { initialValue: [] as Warehouse[] },
   );
 
@@ -144,7 +148,7 @@ export class OrderDetail implements OnDestroy {
       this.permissions.has(PERMISSION.ordersApproveDiscount)
     );
   });
-  protected readonly canCancel = computed(() => {
+  private readonly isCancellable = computed(() => {
     const order = this.order();
     return (
       !!order &&
@@ -152,6 +156,17 @@ export class OrderDetail implements OnDestroy {
       this.permissions.has(PERMISSION.ordersWrite)
     );
   });
+  /** The invoice to credit in full before this paid order can be cancelled. The API checks it too. */
+  protected readonly invoiceToCredit = computed(() => {
+    const invoice = this.invoices().get(this.order()?.invoiceId ?? '');
+    if (!invoice || !this.isCancellable()) return null;
+
+    // Before tax, like the API: the tax is rounded on each credit note.
+    const credited = invoice.creditNotes.reduce((sum, note) => sum + note.netAmount, 0);
+    const left = invoice.subtotal - invoice.discountTotal - credited;
+    return left >= 0.005 ? invoice : null;
+  });
+  protected readonly canCancel = computed(() => this.isCancellable() && !this.invoiceToCredit());
   protected readonly canBookShipment = computed(() => {
     const order = this.order();
     return (
@@ -208,6 +223,15 @@ export class OrderDetail implements OnDestroy {
       !!order && order.status === 'Shipped' && this.permissions.has(PERMISSION.ordersUpdateStatus)
     );
   });
+  protected readonly canCreateInvoice = computed(() => {
+    const order = this.order();
+    return (
+      !!order &&
+      !order.invoiceId &&
+      ['Shipped', 'Delivered'].includes(order.status) &&
+      this.permissions.has(PERMISSION.invoicesWrite)
+    );
+  });
   protected readonly statusStep = computed(() => {
     const order = this.order();
     return order ? ORDER_STATUSES.indexOf(order.status) : 0;
@@ -243,7 +267,9 @@ export class OrderDetail implements OnDestroy {
             history: this.service
               .getHistory(id)
               .pipe(catchError(() => of([] as OrderStatusChange[]))),
-            shipment: this.shippingService.getShipment(id).pipe(catchError(() => of(null))),
+            shipment: this.permissions.has(PERMISSION.shipmentsRead)
+              ? this.shippingService.getShipment(id).pipe(catchError(() => of(null)))
+              : of(null),
             checkout: this.service
               .getCheckout(id)
               .pipe(catchError(() => of<Checkout | null>(null))),
@@ -309,6 +335,26 @@ export class OrderDetail implements OnDestroy {
       .pipe(filter((reason): reason is string => typeof reason === 'string' && !!reason))
       .subscribe((reason) => {
         this.run(this.service.reject(order.id, order.version, reason), 'Order rejected.');
+      });
+  }
+
+  protected createInvoice(): void {
+    const order = this.order();
+    if (!order) return;
+
+    this.dialogs
+      .open<boolean>(TUI_CONFIRM, {
+        label: 'Create invoice?',
+        size: 's',
+        data: {
+          content: 'The invoice for this order and its shipping is issued right away.',
+          yes: 'Create invoice',
+          no: 'Back',
+        },
+      })
+      .pipe(filter(Boolean))
+      .subscribe(() => {
+        this.run(this.invoiceService.createFromOrder(order.id), 'Invoice created.');
       });
   }
 

@@ -1,0 +1,167 @@
+<div class="page">
+  <app-page-header
+    [heading]="state.isEdit() ? 'Edit draft invoice' : 'New invoice'"
+    subtitle="Saved as a draft. It gets its number when you issue it."
+    [breadcrumbs]="[
+      { label: 'Finance' },
+      { label: 'Invoices', link: '/invoices' },
+      { label: state.isEdit() ? 'Edit' : 'New' },
+    ]"
+  />
+
+  @if (state.loadError()) {
+    <app-error-state
+      heading="Couldn't edit this invoice"
+      [message]="state.loadError()!"
+      [retryable]="false"
+    >
+      <a tuiButton size="s" appearance="secondary" routerLink="/invoices">Back to invoices</a>
+    </app-error-state>
+  } @else if (state.loading()) {
+    <page-loader />
+  } @else {
+    <form
+      tuiCardLarge
+      appearance="outline-grayscale"
+      tuiForm="m"
+      [formGroup]="form"
+      (ngSubmit)="state.submit()"
+    >
+      @if (state.formError()) {
+        <div tuiNotification appearance="negative" size="m">{{ state.formError() }}</div>
+      }
+
+      <div class="grid-3">
+        <div class="field">
+          <app-remote-select
+            label="Showroom"
+            [control]="form.controls.showroomId"
+            [search]="searchShowroom"
+            [getById]="getShowroom"
+            [format]="showroomLabel"
+          />
+          <app-field-error [control]="form.controls.showroomId" />
+        </div>
+        <div class="field">
+          <tui-textfield>
+            <label tuiLabel>Invoice date</label>
+            <input tuiInput type="date" formControlName="invoiceDate" />
+          </tui-textfield>
+          <app-field-error [control]="form.controls.invoiceDate" />
+        </div>
+        <div class="field">
+          <tui-textfield>
+            <label tuiLabel>Due date</label>
+            <input tuiInput type="date" formControlName="dueDate" />
+          </tui-textfield>
+          @if (!state.isEdit()) {
+            <small class="muted">Leave empty for the default payment period.</small>
+          }
+          <app-field-error [control]="form.controls.dueDate" />
+        </div>
+      </div>
+
+      <header tuiHeader="h5">
+        <h3 tuiTitle>
+          Lines <span tuiSubtitle>Leave the tax empty to use the default rate.</span>
+        </h3>
+      </header>
+      <app-field-error [control]="lines" />
+
+      @for (line of lines.controls; track line; let i = $index) {
+        <div class="line" [formGroup]="line">
+          <div class="line__text">
+            @if (canPickProducts) {
+              <app-remote-select
+                label="Product (optional)"
+                [control]="line.controls.productId"
+                [search]="searchProduct"
+                [getById]="getProduct"
+                [format]="productLabel"
+                (picked)="onProduct(line, $event)"
+              />
+            }
+            <tui-textfield>
+              <label tuiLabel>Description</label>
+              <input tuiInput formControlName="description" maxlength="200" />
+            </tui-textfield>
+            <app-field-error [control]="line.controls.description" />
+          </div>
+          <div class="field">
+            <tui-textfield>
+              <label tuiLabel>Quantity</label>
+              <input tuiInputNumber formControlName="quantity" [min]="1" />
+            </tui-textfield>
+            <app-field-error [control]="line.controls.quantity" />
+          </div>
+          <div class="field">
+            <tui-textfield>
+              <label tuiLabel>Unit price</label>
+              <input tuiInputNumber formControlName="unitPrice" [min]="0" />
+            </tui-textfield>
+            <app-field-error [control]="line.controls.unitPrice" />
+          </div>
+          <div class="field">
+            <tui-textfield>
+              <label tuiLabel>Discount</label>
+              <input tuiInputNumber formControlName="discount" [min]="0" />
+            </tui-textfield>
+            <app-field-error [control]="line.controls.discount" />
+          </div>
+          <div class="field">
+            <tui-textfield>
+              <label tuiLabel>Tax %</label>
+              <input
+                tuiInputNumber
+                formControlName="taxRate"
+                placeholder="Default"
+                [min]="0"
+                [max]="100"
+              />
+            </tui-textfield>
+            <app-field-error [control]="line.controls.taxRate" />
+          </div>
+          <button
+            tuiIconButton
+            appearance="flat-destructive"
+            size="m"
+            iconStart="@tui.trash-2"
+            type="button"
+            [disabled]="lines.length === 1"
+            (click)="lines.removeAt(i)"
+          >
+            Remove line
+          </button>
+        </div>
+      }
+
+      <button
+        tuiButton
+        appearance="secondary"
+        size="s"
+        iconStart="@tui.plus"
+        type="button"
+        (click)="addLine()"
+      >
+        Add line
+      </button>
+
+      <p class="subtotal">
+        <span class="muted">Before tax:</span> <strong>{{ subtotal() | money }}</strong>
+      </p>
+
+      <footer>
+        <a
+          tuiButton
+          appearance="secondary"
+          size="m"
+          [routerLink]="state.isEdit() ? ['/invoices', id()] : '/invoices'"
+          >Cancel</a
+        >
+        <button tuiButton size="m" type="submit" [disabled]="state.saving()">
+          {{ state.saving() ? 'Saving…' : 'Save draft' }}
+        </button>
+      </footer>
+    </form>
+  }
+</div>
