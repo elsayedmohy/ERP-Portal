@@ -10,21 +10,15 @@ import { TUI_CONFIRM } from '@taiga-ui/kit';
 import { filter, switchMap } from 'rxjs';
 import { toApiErrorResponse } from '@core/utils/api-error.util';
 import { RolesService } from '../data/roles.service';
-import { RoleResponse, isAdminRole, isSystemRole } from '../data/models';
+import { PermissionGroup, RoleResponse, isAdminRole, isSystemRole } from '../data/models';
+import { groupPermissions, permissionLabel } from '../data/permission-groups';
 import { listState } from '@shared/data/list-state';
 import { PageQuery } from '../../models';
 import { HasPermissionDirective } from '@shared/directives/has-permission.directive';
 
 @Component({
   selector: 'app-roles-list',
-  imports: [
-    ...UI,
-    PageHeader,
-    PageLoader,
-    EmptyState,
-    ErrorState,
-    HasPermissionDirective,
-  ],
+  imports: [...UI, PageHeader, PageLoader, EmptyState, ErrorState, HasPermissionDirective],
   template: `
     <div class="page">
       <app-page-header
@@ -73,69 +67,57 @@ import { HasPermissionDirective } from '@shared/directives/has-permission.direct
             >
           </app-empty-state>
         } @else {
-          <div class="grid-3">
+          <ul class="roles">
             @for (role of page.items; track role.id) {
-              <section tuiCardLarge appearance="outline-grayscale">
-                <header tuiHeader="h5">
-                  <h3 tuiTitle>
-                    {{ role.name }}
-                    @if (isSystem(role.id)) {
-                      <span tuiSubtitle>System role</span>
-                    }
-                  </h3>
-                  <div tuiAccessories>
+              <li tuiCardLarge appearance="outline-grayscale" class="role">
+                <div class="about">
+                  <h2>{{ role.name }}</h2>
+                  <p class="muted">
+                    {{ isSystem(role.id) ? 'System role' : 'Custom role' }}
                     @if (!isAdmin(role.id)) {
-                      <a
-                        *hasPermission="'roles.write'"
-                        tuiIconButton
-                        appearance="flat-grayscale"
-                        size="xs"
-                        iconStart="@tui.pencil"
-                        [routerLink]="[role.id, 'edit']"
-                        >Edit</a
+                      · {{ role.permissions.length }}
+                      {{ role.permissions.length === 1 ? 'permission' : 'permissions' }}
+                    }
+                  </p>
+                  <div *hasPermission="'roles.write'" class="actions">
+                    @if (!isAdmin(role.id)) {
+                      <a tuiButton appearance="secondary" size="s" [routerLink]="[role.id, 'edit']"
+                        >Edit<span class="sr-only"> {{ role.name }}</span></a
                       >
                     }
                     @if (!isSystem(role.id)) {
                       <button
-                        *hasPermission="'roles.write'"
-                        tuiIconButton
+                        tuiButton
                         appearance="flat-destructive"
-                        size="xs"
-                        iconStart="@tui.trash-2"
+                        size="s"
                         type="button"
-                        (click)="delete(role.id)"
+                        (click)="delete(role)"
                       >
-                        Delete
+                        Delete<span class="sr-only"> {{ role.name }}</span>
                       </button>
                     }
                   </div>
-                </header>
+                </div>
                 @if (isAdmin(role.id)) {
-                  <div class="groups">
-                    <span appearance="positive" tuiBadge>
-                      <strong>All permissions</strong>
-                    </span>
-                    <p class="muted">Admin permissions are managed by the application.</p>
-                  </div>
+                  <p class="access">
+                    <strong>Everything</strong>
+                    <span class="muted">Managed by the application, so it can't be edited.</span>
+                  </p>
                 } @else {
-                  <div class="groups">
-                    @for (g of groups(role); track g.module) {
-                      <section class="group">
-                        <label class="group__head">
-                          <strong>{{ g.label }}</strong>
-                        </label>
-                        @for (code of g.codes; track code) {
-                          <label class="item">
-                            {{ code.split('.')[1] }}
-                          </label>
-                        }
-                      </section>
+                  <dl class="access">
+                    @for (g of groups(role.permissions); track g.module) {
+                      <div>
+                        <dt>{{ g.label }}</dt>
+                        <dd>{{ actions(g) }}</dd>
+                      </div>
+                    } @empty {
+                      <div><dt>No permissions</dt></div>
                     }
-                  </div>
+                  </dl>
                 }
-              </section>
+              </li>
             }
-          </div>
+          </ul>
         }
       }
     </div>
@@ -147,24 +129,63 @@ import { HasPermissionDirective } from '@shared/directives/has-permission.direct
       justify-content: space-between;
       gap: 1rem;
     }
-    .groups {
+    .roles {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
       gap: 1rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      container-type: inline-size;
     }
-    .group {
-      display: flex;
-      flex-direction: column;
+    .role {
+      display: grid;
+      grid-template-columns: 13rem minmax(0, 1fr);
+      gap: 1.25rem 2rem;
+      align-items: start;
     }
-    .group__head {
+    h2 {
+      margin: 0;
+      font: var(--tui-typography-heading-h6);
+      overflow-wrap: anywhere;
+    }
+    .about p {
+      margin: 0.25rem 0 0;
+      font: var(--tui-typography-body-s);
+    }
+    .actions {
       display: flex;
       gap: 0.5rem;
-      align-items: center;
+
+      &:not(:empty) {
+        margin-block-start: 0.75rem;
+      }
     }
-    .item {
-      display: flex;
-      align-items: center;
-      padding-inline-start: 1.5rem;
+    .access {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+      gap: 0.875rem 1.5rem;
+      /* Over the card, which pushes its last part to the bottom. */
+      margin: 0 !important;
+      font: var(--tui-typography-body-s);
+    }
+    p.access {
+      grid-template-columns: none;
+      gap: 0.125rem;
+    }
+    dt {
+      font-weight: 600;
+    }
+    dd {
+      margin: 0.125rem 0 0;
+      color: var(--tui-text-secondary);
+    }
+    @container (max-width: 42rem) {
+      .role {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      dl.access {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
     }
   `,
 })
@@ -184,25 +205,19 @@ export class RolesList {
     return isSystemRole(id);
   }
 
-  protected groups(role: RoleResponse) {
-    const map = new Map<string, string[]>();
-    for (const code of role.permissions) {
-      const module = code.split('.')[0];
-      map.set(module, [...(map.get(module) ?? []), code]);
-    }
-    return [...map].map(([module, codes]) => ({
-      module,
-      label: this.service.humanize(module),
-      codes,
-    }));
+  protected readonly groups = groupPermissions;
+  /** "View, edit, adjust stock" */
+  protected actions(group: PermissionGroup): string {
+    const text = group.codes.map(permissionLabel).join(', ').toLowerCase();
+    return text.charAt(0).toUpperCase() + text.slice(1);
   }
 
-  protected delete(id: string): void {
+  protected delete({ id, name }: RoleResponse): void {
     this.dialogs
       .open<boolean>(TUI_CONFIRM, {
-        label: 'Delete role ?',
+        label: 'Delete role?',
         size: 's',
-        data: { content: 'The role will be deleted.', yes: 'Delete', no: 'Cancel' },
+        data: { content: `The role ${name} will be deleted.`, yes: 'Delete', no: 'Cancel' },
       })
       .pipe(
         filter(Boolean),

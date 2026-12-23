@@ -28,7 +28,7 @@
         <div tuiNotification appearance="negative" size="m">{{ state.formError() }}</div>
       }
 
-      <div class="field">
+      <div class="field name">
         <tui-textfield>
           <label tuiLabel>Role name</label>
           <input
@@ -45,8 +45,8 @@
         <app-field-error [control]="form.controls.name" />
       </div>
 
-      <div class="field">
-        <strong>Permissions</strong>
+      <div role="group" aria-labelledby="permissions">
+        <h2 id="permissions">Permissions</h2>
         <div class="groups">
           @for (g of groups(); track g.module) {
             <section class="group">
@@ -61,7 +61,7 @@
                 <strong>{{ g.label }}</strong>
               </label>
               @for (code of g.codes; track code) {
-                <label class="item">
+                <label>
                   <input
                     tuiCheckbox
                     type="checkbox"
@@ -69,7 +69,7 @@
                     (ngModelChange)="toggle(code, $event)"
                     [ngModelOptions]="{ standalone: true }"
                   />
-                  {{ code.split('.')[1] }}
+                  {{ label(code) }}
                 </label>
               }
             </section>

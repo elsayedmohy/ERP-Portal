@@ -2,7 +2,7 @@ $axis: 3.5rem;
 
 .chart {
   position: relative;
-  block-size: 14rem;
+  block-size: 15rem;
   margin-block-start: 0.5rem;
   margin-inline-start: $axis;
 }
@@ -34,23 +34,30 @@ $axis: 3.5rem;
 .slot {
   position: relative;
   flex: 1;
+}
 
-  &:hover {
-    background: var(--tui-background-neutral-1);
-  }
+.columns:hover .slot:not(:hover) .column {
+  opacity: 0.45;
 }
 
 .column {
   position: absolute;
   inset-inline: 0;
-  inline-size: min(1.5rem, 70%);
+  inline-size: min(2.5rem, 68%);
   margin-inline: auto;
-  border-radius: 4px 4px 0 0;
+  border-radius: 6px 6px 0 0;
+  transition: opacity 150ms;
   background: var(--tui-background-accent-1);
 }
 
 .column_negative {
-  border-radius: 0 0 4px 4px;
+  border-radius: 0 0 6px 6px;
+}
+
+.column_current {
+  border: 1px dashed var(--tui-background-accent-1);
+  background: color-mix(in srgb, var(--tui-background-accent-1) 35%, transparent);
+  box-sizing: border-box;
 }
 
 .months {
@@ -60,13 +67,30 @@ $axis: 3.5rem;
   color: var(--tui-text-secondary);
   font: var(--tui-typography-body-xs);
 
+  // A name wider than its column stays centred under it.
   span {
-    flex: 1;
-    text-align: center;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    min-inline-size: 0;
+    white-space: nowrap;
+  }
+
+  small {
+    font: inherit;
+  }
+
+  // Twelve names do not fit on a phone: every other one, counted back from the current month.
+  @container (max-width: 28rem) {
+    span:nth-last-child(even) {
+      visibility: hidden;
+    }
   }
 }
 
 summary {
+  inline-size: fit-content;
   color: var(--tui-text-secondary);
   font: var(--tui-typography-body-s);
   cursor: pointer;

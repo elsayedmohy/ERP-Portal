@@ -6,82 +6,117 @@
   } @else if (error()) {
     <app-error-state heading="Couldn't load dashboard" [message]="error()!" (retry)="load()" />
   } @else if (data(); as data) {
-    <div class="stats">
-      <app-stat-card
-        label="Net sales, last 12 months"
-        [value]="amount(netSales())"
-        [title]="money(netSales())"
-      />
-      <app-stat-card
-        label="Overdue amount"
-        icon="@tui.calendar-clock"
-        [value]="amount(data.overdue.amount)"
-        [title]="money(data.overdue.amount)"
-      />
-      <app-stat-card
-        label="Overdue invoices"
-        icon="@tui.file-text"
-        [value]="count(data.overdue.count)"
-      />
-      <app-stat-card
-        label="Items below reorder level"
-        icon="@tui.trending-down"
-        [value]="count(data.belowReorderLevel.count)"
-      />
+    <div class="overview">
+      <section tuiCardLarge tuiTheme="dark" class="sales">
+        <header tuiHeader="h6">
+          <h2 tuiTitle>
+            Net sales, last 12 months
+            <span tuiSubtitle>Without tax and after credit notes</span>
+          </h2>
+        </header>
+        <div class="figures">
+          <strong class="figure" [title]="money(netSales())">{{ amount(netSales()) }}</strong>
+          <dl>
+            @for (month of recentMonths(); track month.label) {
+              <div>
+                <dt>{{ month.label }}</dt>
+                <dd [title]="money(month.netSales)">{{ amount(month.netSales) }}</dd>
+              </div>
+            }
+          </dl>
+        </div>
+        <app-monthly-sales [sales]="data.monthlySales" />
+      </section>
+
+      <section tuiCardLarge class="alert overdue">
+        <header tuiHeader="h6"><h2 tuiTitle>Overdue invoices</h2></header>
+        @if (data.overdue.count) {
+          <strong class="figure" [title]="money(data.overdue.amount)">{{
+            amount(data.overdue.amount)
+          }}</strong>
+          <p>
+            Unpaid on {{ data.overdue.count | number }}
+            {{ data.overdue.count === 1 ? 'invoice' : 'invoices' }} past the due date
+          </p>
+          <a
+            *hasPermission="'invoices.read'"
+            tuiButton
+            appearance="primary-grayscale"
+            size="s"
+            routerLink="/invoices"
+            [queryParams]="{ paymentStatus: 'Overdue' }"
+            >View overdue invoices</a
+          >
+        } @else {
+          <p>No invoice is past its due date.</p>
+        }
+      </section>
+
+      <section tuiCardLarge class="alert low">
+        <header tuiHeader="h6"><h2 tuiTitle>Low stock</h2></header>
+        @if (data.belowReorderLevel.count) {
+          <strong class="figure">{{ data.belowReorderLevel.count | number }}</strong>
+          <p>
+            {{ data.belowReorderLevel.count === 1 ? 'Item' : 'Items' }} below the reorder level,
+            counted per warehouse
+          </p>
+          <a
+            *hasPermission="'products.read'"
+            tuiButton
+            appearance="primary-grayscale"
+            size="s"
+            routerLink="/stock/low"
+            >View low stock</a
+          >
+        } @else {
+          <p>Every item is at or above its reorder level.</p>
+        }
+      </section>
     </div>
 
-    <section tuiCardLarge appearance="outline-grayscale">
-      <header tuiHeader="h5">
-        <h3 tuiTitle>
-          Net sales by month
-          <span tuiSubtitle>EGP, without tax and after credit notes</span>
-        </h3>
-      </header>
-      <app-monthly-sales [sales]="data.monthlySales" />
-    </section>
-
     <div class="grid-2">
-      <section tuiCardLarge appearance="outline-grayscale">
-        <header tuiHeader="h5"><h3 tuiTitle>Top products</h3></header>
+      <section tuiCardLarge appearance="neutral">
+        <header tuiHeader="h6">
+          <h2 tuiTitle>
+            Top products
+            <span tuiSubtitle>Net sales, last 12 months</span>
+          </h2>
+        </header>
         <app-ranking [rows]="products()" />
       </section>
-      <section tuiCardLarge appearance="outline-grayscale">
-        <header tuiHeader="h5"><h3 tuiTitle>Top showrooms</h3></header>
+      <section tuiCardLarge appearance="neutral">
+        <header tuiHeader="h6">
+          <h2 tuiTitle>
+            Top showrooms
+            <span tuiSubtitle>Net sales, last 12 months</span>
+          </h2>
+        </header>
         <app-ranking [rows]="showrooms()" />
       </section>
     </div>
 
-    <section tuiCardLarge appearance="outline-grayscale">
-      <header tuiHeader="h5">
-        <h3 tuiTitle>
-          Below reorder level
-          @if (data.belowReorderLevel.count > data.belowReorderLevel.items.length) {
-            <span tuiSubtitle
-              >The {{ data.belowReorderLevel.items.length }} furthest below, of
-              {{ data.belowReorderLevel.count | number }}</span
-            >
-          }
-        </h3>
-        <a
-          *hasPermission="'products.read'"
-          tuiAccessories
-          tuiButton
-          appearance="flat"
-          size="s"
-          routerLink="/stock/low"
-          >View all</a
-        >
-      </header>
-      @if (data.belowReorderLevel.items.length) {
+    @if (data.belowReorderLevel.items.length) {
+      <section tuiCardLarge appearance="neutral">
+        <header tuiHeader="h6">
+          <h2 tuiTitle>
+            Items to reorder
+            <span tuiSubtitle>
+              @if (data.belowReorderLevel.count > data.belowReorderLevel.items.length) {
+                The {{ data.belowReorderLevel.items.length }} furthest below their reorder level, of
+                {{ data.belowReorderLevel.count | number }}
+              } @else {
+                Furthest below the reorder level first
+              }
+            </span>
+          </h2>
+        </header>
         <app-data-table
           [columns]="stockColumns"
           [rows]="data.belowReorderLevel.items"
           [pageSize]="data.belowReorderLevel.items.length"
           [actions]="[]"
         />
-      } @else {
-        <p class="muted">Every item is at or above its reorder level.</p>
-      }
-    </section>
+      </section>
+    }
   }
 </div>

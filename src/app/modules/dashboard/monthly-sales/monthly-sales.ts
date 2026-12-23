@@ -4,8 +4,11 @@ import { formatMoney } from '@shared/utils/format';
 import { MonthlySales } from '../data/models';
 import { axisTicks } from './chart-axis';
 
-const COMPACT = new Intl.NumberFormat('en-EG', { notation: 'compact' });
+const COMPACT = new Intl.NumberFormat('en-EG', { notation: 'compact', maximumFractionDigits: 2 });
 const MONTH = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
+
+export const monthName = ({ year, month }: MonthlySales): string =>
+  `${MONTH.format(Date.UTC(year, month - 1))} ${year}`;
 
 /** One column per month, and the same figures as a table for keyboard and screen reader users. */
 @Component({
@@ -23,10 +26,11 @@ const MONTH = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC'
         }
         <div class="columns">
           @for (month of months(); track month.name) {
-            <div class="slot" [tuiHint]="month.name + ': ' + month.sales">
+            <div class="slot" [tuiHint]="month.label + ': ' + month.sales">
               <div
                 class="column"
                 [class.column_negative]="month.negative"
+                [class.column_current]="$last"
                 [style.top.%]="month.top"
                 [style.height.%]="month.height"
               ></div>
@@ -36,7 +40,12 @@ const MONTH = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC'
       </div>
       <div class="months" aria-hidden="true">
         @for (month of months(); track month.name) {
-          <span>{{ month.short }}</span>
+          <span>
+            {{ month.short }}
+            @if ($last) {
+              <small>so far</small>
+            }
+          </span>
         }
       </div>
       <details>
@@ -51,7 +60,7 @@ const MONTH = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC'
           <tbody tuiTbody>
             @for (month of months(); track month.name) {
               <tr>
-                <td tuiTd>{{ month.name }}</td>
+                <td tuiTd>{{ month.label }}</td>
                 <td tuiTd class="num">{{ month.sales }}</td>
               </tr>
             }
@@ -67,12 +76,15 @@ export class MonthlySalesChart {
 
   protected readonly ticks = computed(() => axisTicks(this.sales().map((m) => m.netSales)));
   protected readonly months = computed(() =>
-    this.sales().map(({ year, month, netSales }) => {
-      const short = MONTH.format(Date.UTC(year, month - 1));
+    this.sales().map((month, i, all) => {
+      const { netSales } = month;
+      const name = monthName(month);
       const top = this.position(Math.max(0, netSales));
       return {
-        short,
-        name: `${short} ${year}`,
+        name,
+        short: name.slice(0, 3),
+        // The last month is the current one, so its low column is not a drop in sales.
+        label: i === all.length - 1 ? `${name} so far` : name,
         sales: formatMoney(netSales),
         negative: netSales < 0,
         top,
