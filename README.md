@@ -6,7 +6,6 @@ backend and stores nothing itself.
 
 | Read | For |
 | --- | --- |
-| [`docs/sprint-plan.md`](docs/sprint-plan.md) | What is done, what is left, and the decisions behind it |
 | [`docs/backend-working-scenarios.md`](docs/backend-working-scenarios.md) | Every scenario with its endpoint, permission and errors |
 
 ## Run it locally
