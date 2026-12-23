@@ -20,7 +20,7 @@ import { UI } from '@shared/ui';
         You can close this tab. Your order or invoice, in the tab you came from, updates by itself
         once the payment is confirmed.
       </p>
-      <a tuiButton appearance="secondary" size="m" routerLink="/">Go to the portal</a>
+      <a tuiButton appearance="secondary" size="m" routerLink="/auth/login">Go to the portal</a>
     </section>
   `,
   styles: `

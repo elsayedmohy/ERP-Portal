@@ -6,7 +6,6 @@ backend and stores nothing itself.
 
 | Read | For |
 | --- | --- |
-| [`docs/sprint-plan.md`](docs/sprint-plan.md) | What is done, what is left, and the decisions behind it |
 | [`docs/backend-working-scenarios.md`](docs/backend-working-scenarios.md) | Every scenario with its endpoint, permission and errors |
 
 ## Run it locally
@@ -18,6 +17,8 @@ The backend must allow this origin: `Cors:AllowedOrigins:0 = http://localhost:42
 npm ci
 npm start          # http://localhost:4200
 ```
+
+`/` is the public landing page for visitors; signed-in users go straight to their own home.
 
 Sign in with the backend's `Seed:AdminEmail` and `Seed:AdminPassword`. The other users are created under
 Administration → Users.

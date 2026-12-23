@@ -1,0 +1,65 @@
+<form class="order" aria-label="Sample order" (submit)="$event.preventDefault()">
+  <p class="cell caption">Sample order. Change it and read the copies.</p>
+  <div class="cell">
+    <span class="label">Product</span>
+    <span class="written">{{ sample.product }}</span>
+    <span class="hint">{{ sample.unitPrice | money }} each</span>
+  </div>
+  <div class="cell">
+    <label class="label" for="quantity">Quantity</label>
+    <span class="stepper">
+      <button type="button" aria-label="One fewer" (click)="setQuantity(quantity() - 1)">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" /></svg>
+      </button>
+      <input
+        #q
+        id="quantity"
+        type="number"
+        inputmode="numeric"
+        min="1"
+        max="99"
+        [value]="quantity()"
+        (change)="setQuantity(q.valueAsNumber); q.value = '' + quantity()"
+      />
+      <button type="button" aria-label="One more" (click)="setQuantity(quantity() + 1)">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10" /></svg>
+      </button>
+    </span>
+  </div>
+  <div class="cell">
+    <label class="label" for="discount">Discount, EGP</label>
+    <input
+      #d
+      id="discount"
+      type="number"
+      inputmode="numeric"
+      min="0"
+      step="100"
+      [value]="discount()"
+      (change)="setDiscount(d.valueAsNumber); d.value = '' + discount()"
+    />
+  </div>
+  <div class="cell">
+    <label class="label" for="governorate">Deliver to</label>
+    <select #g id="governorate" (change)="governorate.set(g.value)">
+      @for (rate of sample.trucks; track rate.governorate) {
+        <option [value]="rate.governorate" [selected]="rate.governorate === governorate()">
+          {{ rate.governorate }}
+        </option>
+      }
+    </select>
+  </div>
+</form>
+
+<ul class="copies" aria-live="polite">
+  @for (sheet of sheets(); track sheet.name) {
+    <li [class]="sheet.colour">
+      <span class="label">{{ sheet.name }}</span>
+      <!-- Tracked by its text, so a changed value is a new element and presses through again. -->
+      @for (value of [sheet.value]; track value) {
+        <strong class="pressed">{{ value }}</strong>
+      }
+      <span>{{ sheet.note }}</span>
+    </li>
+  }
+</ul>
