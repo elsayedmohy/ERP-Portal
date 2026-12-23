@@ -45,6 +45,18 @@ export interface Crumb {
       gap: 0.5rem;
       flex-wrap: wrap;
     }
+    /* On a phone the buttons go under the title instead of past the edge. */
+    @media (max-width: 767px) {
+      header {
+        flex-wrap: wrap;
+      }
+      hgroup {
+        flex-basis: 100%;
+      }
+      .actions {
+        padding-inline-start: 0.25rem;
+      }
+    }
   `,
 })
 export class PageHeader {

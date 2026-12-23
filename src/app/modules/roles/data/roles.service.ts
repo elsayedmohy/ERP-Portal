@@ -31,11 +31,4 @@ export class RolesService {
   permissions(): Observable<string[]> {
     return this.api.get<string[]>('roles/permissions');
   }
-
-
-   humanize(s: string): string {
-    const words = s.replace(/-/g, ' ');
-    return words.charAt(0).toUpperCase() + words.slice(1);
-  }
-
 }

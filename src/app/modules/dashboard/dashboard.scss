@@ -1,17 +1,122 @@
-.stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
+// The page is measured, not the window: the open sidebar takes a fifth of a small laptop.
+:host {
+  // The landing page's colours: carbon ink, and the pink and canary copies of an order book.
+  --ink: #2b2848;
+  --pink: #f6dfe6;
+  --canary: #f8edc0;
 
-  @media (max-width: 1280px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  @media (max-width: 600px) {
-    grid-template-columns: 1fr;
+  display: block;
+  container-type: inline-size;
+}
+
+:host-context(body[tuiTheme='dark']) {
+  --ink: #332f5c;
+  --pink: #4b2a37;
+  --canary: #463d1d;
+}
+
+.overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 19rem);
+  gap: 1rem;
+}
+
+.sales {
+  // Everything inside, table included, takes the dark theme's text on the ink.
+  --tui-background-base: var(--ink);
+  --tui-background-accent-1: #b9c8f5;
+
+  grid-row: span 2;
+  min-inline-size: 0;
+  background: var(--ink);
+  color: var(--tui-text-primary);
+}
+
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+}
+
+.figure {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+
+  .sales & {
+    font-size: 3rem;
+    letter-spacing: -0.03em;
   }
 }
 
+dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin: 0;
+}
+
+dt {
+  color: var(--tui-text-secondary);
+  font: var(--tui-typography-body-s);
+}
+
+dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.alert {
+  gap: 0.75rem !important; // over the card's own gap: these few lines belong together
+
+  p {
+    margin: 0;
+  }
+
+  a {
+    align-self: start;
+  }
+}
+
+.overdue {
+  background: var(--pink);
+}
+
+.low {
+  background: var(--canary);
+}
+
 // Taiga pushes the last part of a card down; the shorter list must stay under its title.
-app-ranking {
+app-ranking,
+.alert p:last-child {
   margin-block-start: 0 !important;
+}
+
+@container (max-width: 52rem) {
+  .overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sales {
+    grid-area: auto / 1 / auto / -1;
+  }
+
+  .grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 28rem) {
+  .overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sales .figure {
+    font-size: 2.25rem;
+  }
 }

@@ -8,6 +8,7 @@ import { AlertService } from '@core/services/alert.service';
 import { minItems, requiredText } from '@shared/forms/form-utils';
 import { entityForm } from '@shared/forms/entity-form';
 import { PermissionGroup, RoleResponse, isAdminRole, isSystemRole } from '../data/models';
+import { groupPermissions, permissionLabel } from '../data/permission-groups';
 import { ErrorState } from '@shared/components/error-state/error-state';
 import { PageLoader } from '@shared/components/page-loader/page-loader';
 import { FieldError } from '@shared/forms/field-error';
@@ -19,26 +20,34 @@ import { catchError, of } from 'rxjs';
   imports: [...UI, PageHeader, PageLoader, ErrorState, FieldError],
   templateUrl: './role-form.html',
   styles: `
+    .name {
+      max-inline-size: 28rem;
+    }
+    h2 {
+      margin: 0;
+      font: var(--tui-typography-heading-h6);
+    }
     .groups {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-      gap: 1rem;
+      grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+      gap: 1.5rem;
+      margin-block: 1rem;
     }
     .group {
       display: flex;
       flex-direction: column;
-      gap: 0.375rem;
     }
-    .group__head {
+    .group label {
       display: flex;
-      gap: 0.5rem;
+      gap: 0.625rem;
       align-items: center;
+      min-block-size: 2rem;
+      cursor: pointer;
     }
-    .item {
-      display: flex;
-      gap: 0.5rem;
-      align-items: center;
-      padding-inline-start: 1.5rem;
+    .group .group__head {
+      margin-block-end: 0.25rem;
+      border-block-end: 1px solid var(--tui-border-normal);
+      padding-block-end: 0.25rem;
     }
   `,
 })
@@ -57,14 +66,8 @@ export class RoleForm {
     { initialValue: [] as string[] },
   );
 
-  protected readonly groups = computed<PermissionGroup[]>(() => {
-    const map = new Map<string, string[]>();
-    for (const code of this.allPermissions()) {
-      const module = code.split('.')[0];
-      map.set(module, [...(map.get(module) ?? []), code]);
-    }
-    return [...map].map(([module, codes]) => ({ module, label: humanize(module), codes }));
-  });
+  protected readonly groups = computed(() => groupPermissions(this.allPermissions()));
+  protected readonly label = permissionLabel;
 
   protected readonly form = new FormGroup({
     name: requiredText(50),
@@ -120,9 +123,4 @@ export class RoleForm {
     control.markAsDirty();
     control.markAsTouched();
   }
-}
-
-function humanize(s: string): string {
-  const words = s.replace(/-/g, ' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
 }

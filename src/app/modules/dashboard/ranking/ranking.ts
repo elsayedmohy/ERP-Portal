@@ -6,9 +6,11 @@ export interface RankingRow {
   name: string;
   note?: string;
   netSales: number;
+  /** Left out when the user may not open the record. */
+  link?: string;
 }
 
-/** Best sellers, longest bar first. */
+/** Best sellers, longest bar first. The bar lies behind its row, so ten rows stay readable. */
 @Component({
   selector: 'app-ranking',
   imports: [...UI],
@@ -17,14 +19,18 @@ export interface RankingRow {
       <ol>
         @for (row of rows(); track row.id) {
           <li>
+            <span class="bar" [style.inline-size.%]="width(row)"></span>
             <span class="name">
-              {{ row.name }}
+              @if (row.link) {
+                <a [routerLink]="row.link">{{ row.name }}</a>
+              } @else {
+                {{ row.name }}
+              }
               @if (row.note) {
-                <small class="muted">{{ row.note }}</small>
+                <small>{{ row.note }}</small>
               }
             </span>
             <span class="value">{{ row.netSales | money }}</span>
-            <span class="bar" [style.inline-size.%]="width(row)"></span>
           </li>
         }
       </ol>
@@ -35,30 +41,76 @@ export interface RankingRow {
   styles: `
     ol {
       display: grid;
-      gap: 0.75rem;
+      gap: 0.25rem;
       margin: 0;
       padding: 0;
       list-style: none;
     }
     li {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 0.25rem 1rem;
-    }
-    .name {
-      overflow-wrap: anywhere;
-    }
-    small {
-      display: block;
-    }
-    .value {
-      font-variant-numeric: tabular-nums;
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0 1rem;
+      min-block-size: 2.25rem;
+      padding: 0.25rem 0.625rem;
+      box-sizing: border-box;
+      font: var(--tui-typography-body-s);
     }
     .bar {
-      grid-column: 1 / -1;
-      block-size: 0.5rem;
-      border-radius: 0 4px 4px 0;
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      border-radius: 8px;
       background: var(--tui-background-accent-1);
+      opacity: 0.22;
+    }
+    li:has(a):hover .bar {
+      opacity: 0.34;
+    }
+    .name {
+      flex: 1 1 9rem;
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+    }
+    a {
+      color: inherit;
+      text-decoration: none;
+
+      /* The whole row opens the record. */
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 8px;
+      }
+      &:hover {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+      }
+      &:focus-visible {
+        outline: none;
+      }
+      &:focus-visible::after {
+        outline: 2px solid var(--tui-border-focus);
+      }
+    }
+    small {
+      display: inline-block;
+      margin-inline-start: 0.375rem;
+      color: var(--tui-text-secondary);
+      font: var(--tui-typography-body-xs);
+    }
+    .name,
+    .value {
+      position: relative;
+    }
+    .name:has(a) {
+      position: static;
+    }
+    .value {
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
     }
   `,
 })

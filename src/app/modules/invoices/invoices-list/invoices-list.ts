@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { TuiStringHandler } from '@taiga-ui/cdk';
 import { PermissionService } from '@core/auth/permission.service';
 import { DataTable } from '@shared/components/data-table/data-table';
@@ -143,7 +144,17 @@ export class InvoicesList {
   protected readonly statuses = INVOICE_STATUSES;
   protected readonly paymentStatuses = INVOICE_PAYMENT_STATUSES;
 
-  protected readonly query = signal<InvoiceQuery>({ page: 1, pageSize: 20 });
+  /** The dashboard opens this list on its overdue invoices. */
+  private readonly linkedStatus =
+    INVOICE_PAYMENT_STATUSES.find(
+      (status) => status === inject(ActivatedRoute).snapshot.queryParamMap.get('paymentStatus'),
+    ) ?? null;
+
+  protected readonly query = signal<InvoiceQuery>({
+    page: 1,
+    pageSize: 20,
+    paymentStatus: this.linkedStatus,
+  });
   protected readonly invoices = listState(this.query, (q) => this.service.list(q));
   private readonly showrooms = lookup(
     computed(() =>
@@ -159,7 +170,9 @@ export class InvoicesList {
   protected readonly showroomLabel = (showroom: Showroom): string => showroom.name;
 
   protected readonly statusControl = new FormControl<InvoiceStatus | null>(null);
-  protected readonly paymentStatusControl = new FormControl<InvoicePaymentStatus | null>(null);
+  protected readonly paymentStatusControl = new FormControl<InvoicePaymentStatus | null>(
+    this.linkedStatus,
+  );
   protected readonly showroomControl = new FormControl<string | null>(null);
   protected readonly fromControl = new FormControl('');
   protected readonly toControl = new FormControl('');
