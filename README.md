@@ -28,22 +28,23 @@ Administration → Users.
 | --- | --- |
 | `npm start` | Development server with reload |
 | `npm test -- --watch=false` | All tests once |
-| `npm run build` | Production build in `dist/frontend/browser` |
+| `npm run build` | Production build (the demo) in `dist/frontend/browser` |
 
 CI runs the last two on every pull request.
 
-## Demo build
+## Demo and company builds
+
+The portal is a public demo by default: the landing page says "Try the demo", the sign-in page lists one button
+per role, and a banner says that the data resets every night. It needs a backend filled with `seed-demo site`; the
+accounts in `src/environment/environment.demo.ts` must match its `DemoAccounts`.
+
+When a company wants the system for itself, build it with the normal sign-in and no demo accounts:
 
 ```bash
-npx ng build --configuration production,demo
+npx ng build --configuration production,company
 ```
 
-The same portal for a public demo site: the sign-in page lists one button per role instead of the form, and a
-banner says that the data resets every night. It needs a backend filled with `seed-demo site`; the accounts in
-`src/environment/environment.demo.ts` must match its `DemoAccounts`. The normal build contains none of them.
-
-To show "Try the demo" on the real landing page, set `demoUrl` in `src/environment/environment.ts` to the address
-of the demo site. While it is empty, the button is hidden.
+`npm start` also shows the normal sign-in form, for the users of your local database.
 
 ## Roles
 
