@@ -11,6 +11,7 @@ import { PermissionCode, PERMISSION as P } from '@core/auth/permissions';
 import { PaymentAttention } from '../../modules/payments/data/models';
 import { PaymentsService } from '../../modules/payments/data/payments.service';
 import { ProfileService } from '../../modules/profile/data/profile.service';
+import { APP_CONFIG } from '@core/config/app-config';
 import { AuthService } from '@core/auth/auth.service';
 
 interface NavItem {
@@ -161,6 +162,7 @@ export class Shell {
   });
   protected readonly darkMode = inject(TUI_DARK_MODE);
   protected readonly auth = inject(AuthService);
+  protected readonly demo = inject(APP_CONFIG).demo;
   protected readonly theme = computed(() => (this.darkMode() ? 'dark' : 'light'));
   protected readonly expanded = signal(true);
   protected userMenuOpen = signal(false);

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   PermissionCode,
@@ -6,6 +6,7 @@ import {
   PERMISSION as P,
   ROLE_PERMISSIONS,
 } from '@core/auth/permissions';
+import { APP_CONFIG } from '@core/config/app-config';
 import { MoneyPipe } from '@shared/pipes/format.pipes';
 import { OrderSet } from './order-set/order-set';
 
@@ -60,6 +61,11 @@ const ROLE_LABELS: Record<string, string> = {
   styleUrl: './landing.scss',
 })
 export class Landing {
+  private readonly config = inject(APP_CONFIG);
+
+  /** On the demo site itself, its own sign-in page. Empty while there is no demo site. */
+  protected readonly demoLink = this.config.demo ? '/auth/login' : this.config.demoUrl;
+
   protected readonly sheets = SHEETS;
 
   protected readonly roles = Object.keys(ROLE_PERMISSIONS).map((role) => ({

@@ -16,7 +16,11 @@
       ERP Portal runs a wholesale factory from the order itself. It reserves the stock, stops a deep
       discount, prices the truck and takes the payment.
     </p>
-    <a class="button" routerLink="/auth/login">Sign in</a>
+    @if (demoLink) {
+      <a class="button" [href]="demoLink">Try the demo</a>
+    } @else {
+      <a class="button" routerLink="/auth/login">Sign in</a>
+    }
   </div>
 </main>
 
@@ -152,6 +156,10 @@
     Damietta Woodworks makes furniture in Damietta and sells it wholesale to showrooms across Egypt.
     ERP Portal was built around how it works.
   </p>
-  <a class="button" routerLink="/auth/login">Sign in</a>
+  @if (demoLink) {
+    <a class="button" [href]="demoLink">Try the demo</a>
+  } @else {
+    <a class="button" routerLink="/auth/login">Sign in</a>
+  }
   <p class="note">Accounts are created by your administrator.</p>
 </footer>

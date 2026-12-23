@@ -32,6 +32,19 @@ Administration → Users.
 
 CI runs the last two on every pull request.
 
+## Demo build
+
+```bash
+npx ng build --configuration production,demo
+```
+
+The same portal for a public demo site: the sign-in page lists one button per role instead of the form, and a
+banner says that the data resets every night. It needs a backend filled with `seed-demo site`; the accounts in
+`src/environment/environment.demo.ts` must match its `DemoAccounts`. The normal build contains none of them.
+
+To show "Try the demo" on the real landing page, set `demoUrl` in `src/environment/environment.ts` to the address
+of the demo site. While it is empty, the button is hidden.
+
 ## Roles
 
 The API decides what a user may do. After sign-in, `GET /profile/me` returns their permissions; the menu,

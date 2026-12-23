@@ -55,6 +55,11 @@
   </ng-template>
 </header>
 
+<!-- Below the header: Taiga paints a tall shadow over everything above it. -->
+@if (demo) {
+  <p class="demo">Demo. Data resets every night. Don't enter real information.</p>
+}
+
 <div class="body">
   <aside [tuiNavigationAside]="expanded()" [attr.tuiTheme]="theme()">
     @if (canViewDashboard()) {
