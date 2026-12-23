@@ -22,7 +22,8 @@ the limit, prices trucks per governorate, and is invoiced once an online checkou
 
 ## Capabilities and Constraints
 
-- Accounts are created by an administrator. There is no public sign-up; the landing page's main action is Sign in.
+- Accounts are created by an administrator. There is no public sign-up; the landing page's main action is
+  Sign in, or Try the demo once there is a demo site.
 - English only. Money is in EGP, dates are Cairo dates.
 - Production allows only self-hosted fonts, scripts and images (CSP in the backend's nginx config).
 

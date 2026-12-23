@@ -1,38 +1,66 @@
-<form
-  [formGroup]="form"
-  novalidate
-  (submit)="submit()"
-  tuiCardLarge
-  appearance="floating"
-  tuiForm="l"
->
-  <header tuiHeader>
-    <h2 tuiTitle>
-      Sign in
-      <span tuiSubtitle>Use your company account to continue</span>
-    </h2>
-  </header>
+@if (demo; as demo) {
+  <section tuiCardLarge appearance="floating" tuiForm="l">
+    <header tuiHeader>
+      <h2 tuiTitle>
+        Try the demo
+        <span tuiSubtitle>
+          Pick a role to sign in. Every visitor shares this data and it resets every night, so do
+          not enter real information.
+        </span>
+      </h2>
+    </header>
+    @for (account of demo.accounts; track account.email) {
+      <button
+        tuiButton
+        type="button"
+        appearance="secondary"
+        class="full-width role"
+        (click)="signIn(account.email, demo.password)"
+      >
+        <span tuiTitle>
+          {{ account.role }}
+          <span tuiSubtitle>{{ account.does }}</span>
+        </span>
+      </button>
+    }
+  </section>
+} @else {
+  <form
+    [formGroup]="form"
+    novalidate
+    (submit)="submit()"
+    tuiCardLarge
+    appearance="floating"
+    tuiForm="l"
+  >
+    <header tuiHeader>
+      <h2 tuiTitle>
+        Sign in
+        <span tuiSubtitle>Use your company account to continue</span>
+      </h2>
+    </header>
 
-  <tui-textfield iconStart="@tui.mail">
-    <label tuiLabel>Email</label>
-    <input
-      tuiInput
-      formControlName="email"
-      type="email"
-      autocomplete="username"
-      placeholder="admin@company.com"
-    />
-  </tui-textfield>
-  <app-field-error [control]="form.controls.email" />
+    <tui-textfield iconStart="@tui.mail">
+      <label tuiLabel>Email</label>
+      <input
+        tuiInput
+        formControlName="email"
+        type="email"
+        autocomplete="username"
+        placeholder="admin@company.com"
+      />
+    </tui-textfield>
+    <app-field-error [control]="form.controls.email" />
 
-  <tui-textfield iconStart="@tui.lock">
-    <label tuiLabel>Password</label>
-    <input tuiInput formControlName="password" type="password" autocomplete="current-password" />
-    <tui-icon tuiPassword />
-  </tui-textfield>
-  <app-field-error [control]="form.controls.password" />
+    <tui-textfield iconStart="@tui.lock">
+      <label tuiLabel>Password</label>
+      <input tuiInput formControlName="password" type="password" autocomplete="current-password" />
+      <tui-icon tuiPassword />
+    </tui-textfield>
+    <app-field-error [control]="form.controls.password" />
 
-  <footer>
-    <button tuiButton class="full-width">Sign in</button>
-  </footer>
-</form>
+    <footer>
+      <button tuiButton class="full-width">Sign in</button>
+    </footer>
+  </form>
+}

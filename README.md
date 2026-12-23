@@ -6,6 +6,7 @@ backend and stores nothing itself.
 
 | Read | For |
 | --- | --- |
+| [`docs/sprint-plan.md`](docs/sprint-plan.md) | What is done, what is left, and the decisions behind it |
 | [`docs/backend-working-scenarios.md`](docs/backend-working-scenarios.md) | Every scenario with its endpoint, permission and errors |
 
 ## Run it locally
@@ -30,6 +31,19 @@ Administration → Users.
 | `npm run build` | Production build in `dist/frontend/browser` |
 
 CI runs the last two on every pull request.
+
+## Demo build
+
+```bash
+npx ng build --configuration production,demo
+```
+
+The same portal for a public demo site: the sign-in page lists one button per role instead of the form, and a
+banner says that the data resets every night. It needs a backend filled with `seed-demo site`; the accounts in
+`src/environment/environment.demo.ts` must match its `DemoAccounts`. The normal build contains none of them.
+
+To show "Try the demo" on the real landing page, set `demoUrl` in `src/environment/environment.ts` to the address
+of the demo site. While it is empty, the button is hidden.
 
 ## Roles
 
