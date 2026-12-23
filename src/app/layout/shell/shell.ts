@@ -1,7 +1,7 @@
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { TUI_DARK_MODE } from '@taiga-ui/core';
+import { NavigationEnd, NavigationSkipped, Router, RouterOutlet } from '@angular/router';
+import { TUI_BREAKPOINT, TUI_DARK_MODE } from '@taiga-ui/core';
 import { TuiNavigation } from '@taiga-ui/layout';
 import { EMPTY, filter, startWith, switchMap } from 'rxjs';
 import { UI } from '@shared/ui';
@@ -160,11 +160,14 @@ export class Shell {
   private readonly main = viewChild.required<unknown, ElementRef<HTMLElement>>('content', {
     read: ElementRef,
   });
+  private readonly breakpoint = inject(TUI_BREAKPOINT);
   protected readonly darkMode = inject(TUI_DARK_MODE);
   protected readonly auth = inject(AuthService);
   protected readonly demo = inject(APP_CONFIG).demo;
   protected readonly theme = computed(() => (this.darkMode() ? 'dark' : 'light'));
-  protected readonly expanded = signal(true);
+  private readonly mobile = computed(() => this.breakpoint() === 'mobile');
+  /** The open menu covers most of a phone, so there it opens only on request. */
+  protected readonly expanded = linkedSignal(() => !this.mobile());
   protected userMenuOpen = signal(false);
 
   private readonly tokenService = inject(TokenService);
@@ -214,6 +217,15 @@ export class Shell {
     if (this.tokenService.isAuthenticated() && !this.profileService.profile()) {
       this.profileService.load();
     }
+
+    // Picking a page closes the menu on a phone; picking the page already open is a skipped navigation.
+    this.router.events
+      .pipe(
+        filter((e) => e instanceof NavigationEnd || e instanceof NavigationSkipped),
+        filter(() => this.mobile()),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.expanded.set(false));
 
     // Counts follow the user's own navigation: a timer would keep an idle session alive.
     toObservable(this.canResolvePayments)
