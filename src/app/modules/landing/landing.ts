@@ -61,10 +61,8 @@ const ROLE_LABELS: Record<string, string> = {
   styleUrl: './landing.scss',
 })
 export class Landing {
-  private readonly config = inject(APP_CONFIG);
-
-  /** On the demo site itself, its own sign-in page. Empty while there is no demo site. */
-  protected readonly demoLink = this.config.demo ? '/auth/login' : this.config.demoUrl;
+  protected readonly demo = inject(APP_CONFIG).demo;
+  protected readonly action = this.demo ? 'Try the demo' : 'Sign in';
 
   protected readonly sheets = SHEETS;
 

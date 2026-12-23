@@ -9,7 +9,8 @@ web
 ## Users
 
 - Portal: factory staff (admin, manager, inventory manager, accountant, sales) and the showrooms that buy from the factory.
-- Landing page: companies looking for an ERP, mainly factories that sell wholesale. Confirmed 2026-12-23.
+- Landing page: visitors of the owner's portfolio who want to try the system. Confirmed 2026-12-23. A company
+  that wants it gets its own build.
 
 ## Product Purpose
 
@@ -22,8 +23,8 @@ the limit, prices trucks per governorate, and is invoiced once an online checkou
 
 ## Capabilities and Constraints
 
-- Accounts are created by an administrator. There is no public sign-up; the landing page's main action is
-  Sign in, or Try the demo once there is a demo site.
+- Accounts are created by an administrator. There is no public sign-up; the landing page's action is
+  Try the demo, or Sign in in a company's own build.
 - English only. Money is in EGP, dates are Cairo dates.
 - Production allows only self-hosted fonts, scripts and images (CSP in the backend's nginx config).
 

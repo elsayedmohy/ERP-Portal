@@ -1,7 +1,7 @@
 export const environment = {
   production: true,
+  // Same origin: nginx serves the portal and proxies /api to the backend.
   apiBaseUrl: '/api',
-  demoUrl: '',
   // The accounts of `seed-demo site` in the backend (DemoAccounts). The password is public on purpose.
   demo: {
     password: 'Try-the-demo-1',

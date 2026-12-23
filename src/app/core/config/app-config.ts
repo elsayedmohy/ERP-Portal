@@ -1,7 +1,7 @@
 import { InjectionToken } from '@angular/core';
 import { environment } from '../../../environment/environment';
 
-/** Set only in the demo build: one public account per role. */
+/** The demo's public accounts, one per role. A company's own build has none. */
 export interface DemoConfig {
   readonly password: string;
   readonly accounts: readonly { email: string; role: string; does: string }[];
@@ -10,7 +10,6 @@ export interface DemoConfig {
 export interface AppConfig {
   readonly apiBaseUrl: string;
   readonly production: boolean;
-  readonly demoUrl: string;
   readonly demo: DemoConfig | null;
   readonly appName: string;
   readonly themeStorageKey: string;

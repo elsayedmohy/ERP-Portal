@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
 import { APP_CONFIG, appConfig, AppConfig } from '@core/config/app-config';
 import { AlertService } from '@core/services/alert.service';
+import { environment as company } from '../../../../environment/environment.company';
 import { environment as demo } from '../../../../environment/environment.demo';
 import { Login } from './login';
 
@@ -37,8 +38,8 @@ describe('Login', () => {
     });
   });
 
-  it('shows no demo accounts in the real portal', () => {
-    const page = render({ ...appConfig, demo: null });
+  it("shows the normal form in a company's portal", () => {
+    const page = render({ ...appConfig, ...company });
     expect(page.querySelector('button.role')).toBeNull();
     expect(page.querySelector('input[type=password]')).not.toBeNull();
   });

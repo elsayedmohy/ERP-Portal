@@ -61,11 +61,11 @@
                 "fonts": true
               }
             },
-            "demo": {
+            "company": {
               "fileReplacements": [
                 {
                   "replace": "src/environment/environment.ts",
-                  "with": "src/environment/environment.demo.ts"
+                  "with": "src/environment/environment.company.ts"
                 }
               ]
             },
